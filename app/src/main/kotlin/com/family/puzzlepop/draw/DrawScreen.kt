@@ -214,7 +214,7 @@ private fun PaperPicker(vm: DrawViewModel, onHome: () -> Unit) {
 /** The white badge that says "draw on this"; decoration only, the whole tile is the target. */
 @Composable
 internal fun CrayonCircle(size: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).shadow(3.dp, CircleShape).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
         Icon(iconPainter(R.drawable.ic_crayon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(size * 0.72f))
     }
 }

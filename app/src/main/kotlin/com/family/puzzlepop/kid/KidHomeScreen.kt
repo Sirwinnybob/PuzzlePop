@@ -185,12 +185,10 @@ private const val HERO_COLOUR = 3
  * A tile after the big one: an unfinished [puzzle], a [drawing] to carry on with, a photo to make a puzzle from, or
  * (no [photo]) a new drawing.
  */
-private class HomeTile(val photo: PhotoEntity?, val puzzle: PuzzleEntity?, val colour: Int, val drawing: Boolean = false) {
+private class HomeTile(val photo: PhotoEntity?, val puzzle: PuzzleEntity? = null, val drawing: Boolean = false) {
     val key: String = puzzle?.id ?: photo?.id ?: "new-drawing"
 }
 
-/** The purple in [kidPalette], for the "new drawing" tile. */
-private const val DRAW_COLOUR = 4
 
 /**
  * The tiles. Landscape puts the big unfinished puzzle on two columns by two rows with smaller ones beside it;
@@ -229,9 +227,10 @@ private fun KidTiles(
 
         val hero = ui.inProgress.firstOrNull()
         // Puzzles carry on round the palette after the hero's green; photos start at coral.
-        val tiles = (if (ui.drawingOn) listOf(HomeTile(null, null, DRAW_COLOUR, drawing = true)) else emptyList()) +
-            ui.inProgress.drop(1).mapIndexed { i, it -> HomeTile(it.photo, it.puzzle, HERO_COLOUR + 1 + i) } +
-            (ui.drawings.map { it to true } + ui.photos.map { it to false }).mapIndexed { i, (it, drawing) -> HomeTile(it, null, i, drawing) }
+        val tiles = (if (ui.drawingOn) listOf(HomeTile(null, drawing = true)) else emptyList()) +
+            ui.inProgress.drop(1).map { HomeTile(it.photo, it.puzzle) } +
+            ui.drawings.map { HomeTile(it, drawing = true) } +
+            ui.photos.map { HomeTile(it) }
         var space = height - strip
         val wideHeroHeight = min(width * 0.75f, space * 0.5f)
         if (hero != null && !landscape) space -= wideHeroHeight + gap
@@ -247,7 +246,7 @@ private fun KidTiles(
                 row.forEachIndexed { i, tile ->
                     key(tile.key) {
                         val index = first + i
-                        val (fill, edge) = palette[tile.colour % palette.size]
+                        val (fill, edge) = palette[(HERO_COLOUR + index) % palette.size]
                         KidTile(
                             fill = fill,
                             edge = edge,

@@ -1,6 +1,7 @@
 package com.family.puzzlepop.store
 
 import android.net.Uri
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
@@ -60,7 +61,8 @@ import java.io.File
  * The scenes "kid_draw", "kid_papers" and "kid_drawn" are draw mode; "app" is the whole app, starting in kid mode with
  * PIN 1234 but without pinning the screen, for trying things out by hand.
  *
- * For checking by hand it also takes `--ez grown_up_icons true` and `--es turning QUARTER` (or ANY).
+ * For checking by hand it also takes `--ez grown_up_icons true` and `--es turning QUARTER` (or ANY), and
+ * `--ez drawings true` for drawings in the library, `--ez sideways true` to lie on its side however the tablet is held.
  *
  * It empties the library and fills it with the pictures in files/store/ (named NN-name.jpg, first = newest), so
  * it is only for an emulator. "ready <scene>" goes to the log when the screen is up.
@@ -74,13 +76,14 @@ class StoreSceneActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(null)
         enableEdgeToEdge()
+        if (intent.getBooleanExtra("sideways", false)) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val scene = intent.getStringExtra("scene") ?: "library"
         lifecycleScope.launch {
             val photos = fillLibrary()
             fun photo(name: String) = photos[name] ?: photos.values.first()
             val kid = scene.startsWith("kid")
             // Oldest first: the library lists the last one first.
-            if (kid || scene == "app") drawings()
+            if (kid || scene == "app" || intent.getBooleanExtra("drawings", false)) drawings()
             val open = when (scene) {
                 "play", "hint" -> puzzle(photo("balloon"), Preset.MEDIUM, share = 0.55f, minutes = 12)
                 "finish" -> puzzle(photo("kitten"), Preset.EASY, share = 1f, minutes = 4)

@@ -9,7 +9,12 @@
         <!-- Shows one screen, filled with sample puzzles, for tools/store_screenshots.py. -->
         <activity
             android:name=".store.StoreSceneActivity"
-            android:exported="true" />
+            android:exported="true">
+            <!-- Lets "sideways" turn a tablet, which Android 16 otherwise ignores. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+        </activity>
     </application>
 
 </manifest>
