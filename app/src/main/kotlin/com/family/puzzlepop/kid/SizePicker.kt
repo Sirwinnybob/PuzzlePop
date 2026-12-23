@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -91,6 +92,7 @@ internal fun SizePicker(
     BackHandler(onBack = onBack)
     val short = isShortLandscape()
     val popIns = rememberPopIns()
+    val sharp = rememberSharp(file) // one decode for all three cards
     val sizes = listOf(
         SizeChoice(1, ui.small, R.string.kid_size_small, colorResource(R.color.icon_coral_light), colorResource(R.color.icon_coral)),
         // Sun and leaf edges are deeper than the palette's, to stand out from the pale background.
@@ -141,7 +143,7 @@ internal fun SizePicker(
                         for (choice in sizes) {
                             card(choice, Modifier.size(width, height)) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(spacing)) {
-                                    CutPicture(photo, thumb, file, choice.pieces, ui.shape, Modifier.size(pictureWidth, pictureHeight))
+                                    CutPicture(photo, thumb, sharp, choice.pieces, ui.shape, Modifier.size(pictureWidth, pictureHeight))
                                     Squares(choice, square)
                                 }
                             }
@@ -157,7 +159,7 @@ internal fun SizePicker(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 modifier = Modifier.padding(20.dp),
                             ) {
-                                CutPicture(photo, thumb, file, choice.pieces, ui.shape, Modifier.weight(1f).fillMaxHeight())
+                                CutPicture(photo, thumb, sharp, choice.pieces, ui.shape, Modifier.weight(1f).fillMaxHeight())
                                 Squares(choice, square)
                             }
                         }
@@ -209,7 +211,7 @@ private fun Squares(choice: SizeChoice, size: Dp) {
  * of the puzzle she gets may differ (its seed is new), but the size and style of the pieces are these.
  */
 @Composable
-private fun CutPicture(photo: PhotoEntity, thumb: File, file: File, pieces: Int, shape: KidShape, modifier: Modifier) {
+private fun CutPicture(photo: PhotoEntity, thumb: File, sharp: State<ImageBitmap?>, pieces: Int, shape: KidShape, modifier: Modifier) {
     val layout by produceState<PuzzleLayout?>(null, photo.id, pieces, shape) {
         value = withContext(Dispatchers.Default) {
             // A surprise shape is only drawn when the puzzle is made, so any one of them stands in here.
@@ -220,7 +222,7 @@ private fun CutPicture(photo: PhotoEntity, thumb: File, file: File, pieces: Int,
     Box(modifier, contentAlignment = Alignment.Center) {
         SharpPhoto(
             thumb,
-            file,
+            sharp,
             Modifier
                 .aspectRatio(photo.width / photo.height.toFloat())
                 .clip(RoundedCornerShape(20.dp))
@@ -244,17 +246,20 @@ private fun Modifier.cutLines(layout: PuzzleLayout?) = if (layout == null) this 
     }
 }
 
-/** The thumbnail at once, then a sharper decode of the real photo, for pictures shown bigger than a thumbnail. */
+/** A sharper decode of the real photo [file], for pictures shown bigger than a thumbnail; null until it is there. */
 @Composable
-internal fun SharpPhoto(thumb: File, file: File, modifier: Modifier, contentScale: ContentScale) {
-    val sharp by produceState<ImageBitmap?>(null, file) {
-        value = try {
-            decodeSampled(file, SHARP_PX).asImageBitmap()
-        } catch (e: IOException) {
-            null // the thumbnail stays
-        }
+internal fun rememberSharp(file: File): State<ImageBitmap?> = produceState<ImageBitmap?>(null, file) {
+    value = try {
+        decodeSampled(file, SHARP_PX).asImageBitmap()
+    } catch (e: IOException) {
+        null // the thumbnail stays
     }
-    val bitmap = sharp
+}
+
+/** The thumbnail at once, then the [sharp] picture (see [rememberSharp]). */
+@Composable
+internal fun SharpPhoto(thumb: File, sharp: State<ImageBitmap?>, modifier: Modifier, contentScale: ContentScale) {
+    val bitmap = sharp.value
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, contentScale = contentScale, modifier = modifier)
     } else {

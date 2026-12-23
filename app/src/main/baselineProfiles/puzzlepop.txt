@@ -1,0 +1,4 @@
+# The app's own code, compiled ahead of time when it is installed, so the first puzzle and the first screens aren't
+# slowed down by the interpreter. It is small enough to name whole. (The libraries bring their own profiles.)
+HSPLcom/family/puzzlepop/**->**(**)**
+Lcom/family/puzzlepop/**;

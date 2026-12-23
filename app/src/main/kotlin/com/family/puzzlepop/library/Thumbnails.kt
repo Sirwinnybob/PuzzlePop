@@ -19,8 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-// Thumbnails are ~512 px JPEGs; a small in-memory cache keeps scrolling the grid smooth.
-private val thumbCache = object : LruCache<String, ImageBitmap>(24 * 1024) {
+// Thumbnails are ~512 px JPEGs, up to 1 MB each in memory; the cache keeps scrolling the grid smooth. A quarter of
+// the app's memory class holds 60 or so on a tablet (their pixels don't count towards that limit themselves).
+private val thumbCache = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 4096).toInt().coerceIn(24 * 1024, 64 * 1024)) {
     override fun sizeOf(key: String, value: ImageBitmap): Int = value.asAndroidBitmap().byteCount / 1024
 }
 

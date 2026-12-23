@@ -411,7 +411,7 @@ private fun HeroTile(
     modifier: Modifier = Modifier,
 ) {
     KidTile(fill, edge, stringResource(R.string.library_keep_playing), onClick, modifier, border = 10.dp, corner = 40.dp) {
-        SharpPhoto(thumb, file, Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(30.dp)), ContentScale.Crop)
+        SharpPhoto(thumb, rememberSharp(file), Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(30.dp)), ContentScale.Crop)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
