@@ -52,9 +52,13 @@ fun idleMotionOn(): Boolean {
     return LocalIdleMotion.current && animators
 }
 
+/** Idle drifting is slow (a pixel or so a step): 30 steps a second look the same as 120 and spare the battery. */
+private const val IDLE_STEP_NANOS = 1_000_000_000L / 30
+private const val IDLE_WAIT_MS = 20L
+
 /**
- * Seconds of idle animation so far; stands still (and asks for no frames) while idle motion is off. Read it
- * in draw or graphicsLayer lambdas only, so nothing recomposes each frame.
+ * Seconds of idle animation so far, in steps of [IDLE_STEP_NANOS]; stands still (and asks for no frames) while
+ * idle motion is off. Read it in draw or graphicsLayer lambdas only, so nothing recomposes each frame.
  */
 @Composable
 fun rememberIdleSeconds(): FloatState {
@@ -64,10 +68,16 @@ fun rememberIdleSeconds(): FloatState {
         if (!on) return@LaunchedEffect
         var last = -1L
         while (true) {
-            withInfiniteAnimationFrameNanos { now ->
-                if (last >= 0) seconds.floatValue += (now - last) / 1e9f
-                last = now
+            val stepped = withInfiniteAnimationFrameNanos { now ->
+                // All clocks step on the same frames, or together they would draw more of them.
+                val step = last < 0 || now / IDLE_STEP_NANOS != last / IDLE_STEP_NANOS
+                if (step) {
+                    if (last >= 0) seconds.floatValue += (now - last) / 1e9f
+                    last = now
+                }
+                step
             }
+            if (stepped) delay(IDLE_WAIT_MS) // don't wake up for most of the frames in between
         }
     }
     return seconds

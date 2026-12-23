@@ -25,6 +25,9 @@ private val thumbCache = object : LruCache<String, ImageBitmap>((Runtime.getRunt
     override fun sizeOf(key: String, value: ImageBitmap): Int = value.asAndroidBitmap().byteCount / 1024
 }
 
+/** Lets go of the thumbnails; they load again when next shown. */
+internal fun dropThumbs() = thumbCache.evictAll()
+
 @Composable
 internal fun rememberThumb(file: File): State<ImageBitmap?> {
     val key = file.path

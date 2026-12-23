@@ -411,7 +411,7 @@ private fun LibraryGrid(
                         items(ui.inProgress, key = { it.puzzle.id }) { item ->
                             ContinueCard(
                                 item = item,
-                                thumb = vm.thumbFile(item.photo),
+                                thumb = remember(item.photo.fileName) { vm.thumbFile(item.photo) },
                                 now = now,
                                 width = cardWidth,
                                 height = if (short) 88.dp else 112.dp,
@@ -430,7 +430,7 @@ private fun LibraryGrid(
         val tile: @Composable (PhotoEntity) -> Unit = { photo ->
             PhotoTile(
                 photo = photo,
-                thumb = vm.thumbFile(photo),
+                thumb = remember(photo.fileName) { vm.thumbFile(photo) }, // a new File each time would redraw every tile
                 bestMs = ui.bestByPhoto[photo.id],
                 onClick = { onOpenPhoto(photo) },
                 onToggleFavorite = { vm.toggleFavorite(photo) },
