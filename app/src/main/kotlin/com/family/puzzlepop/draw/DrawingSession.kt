@@ -57,9 +57,11 @@ class DrawingSession private constructor(val painting: Painting) {
     /** The drawing as it is now; lines still under a finger are not in it. */
     fun drawing() = Drawing(painting.paper, ops.toList())
 
-    fun picture(): Bitmap {
+    /** The picture as it is now. Only its paint is copied here; the (slower) rest is done by the call, on any thread, once. */
+    fun picture(): () -> Bitmap {
         settle()
-        return painting.flatten()
+        val paint = painting.paint.copy(Bitmap.Config.ARGB_8888, false)
+        return { painting.flatten(paint).also { paint.recycle() } }
     }
 
     // --- Lines ---

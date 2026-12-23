@@ -74,11 +74,11 @@ class DrawingRepository(
     }
 
     /**
-     * Stores [drawing] and its [picture] (recycled afterwards) as [ref]; false if that failed. The ref gets a new id
+     * Stores [drawing] and its [picture] (made here, off the main thread) as [ref]; false if that failed. The ref gets a new id
      * when a puzzle of the old picture is still being made: the puzzle keeps the old picture, and the drawing
      * carries on beside it.
      */
-    fun save(ref: DrawingRef, drawing: Drawing, picture: Bitmap, paperPhoto: Bitmap?): Deferred<Boolean> = scope.async {
+    fun save(ref: DrawingRef, drawing: Drawing, picture: () -> Bitmap, paperPhoto: Bitmap?): Deferred<Boolean> = scope.async {
         lock.withLock {
             val id = ref.id
             try {
@@ -89,15 +89,18 @@ class DrawingRepository(
                     paper.outputStream().use { paperPhoto.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
                 }
                 files.store.write(target, drawing)
-                photos.putPicture(target, picture)
+                val image = picture()
+                try {
+                    photos.putPicture(target, image)
+                } finally {
+                    image.recycle()
+                }
                 if (target != id) files.delete(id)
                 ref.id = target
                 true
             } catch (e: IOException) {
                 Log.e("PuzzlePopDraw", "saving a drawing failed", e)
                 false
-            } finally {
-                picture.recycle()
             }
         }
     }

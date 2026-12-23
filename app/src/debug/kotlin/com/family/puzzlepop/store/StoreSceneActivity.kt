@@ -199,7 +199,7 @@ class StoreSceneActivity : FragmentActivity() {
                 drawing.ops.forEach(painting::apply)
                 painting.flatten()
             }
-            repo.save(DrawingRef(id), drawing, picture, null).await()
+            repo.save(DrawingRef(id), drawing, { picture }, null).await()
         }
     }
 

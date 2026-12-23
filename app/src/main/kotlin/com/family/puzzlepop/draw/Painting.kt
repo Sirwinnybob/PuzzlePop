@@ -116,8 +116,8 @@ class Painting(context: Context, val paper: Paper, val art: PaperArt) {
         patch.recycle()
     }
 
-    /** The finished picture: paper, paint and outlines in one. */
-    fun flatten(): Bitmap {
+    /** The finished picture: paper, paint and outlines in one. With a copy of the [paint] it can be made on any thread. */
+    fun flatten(paint: Bitmap = this.paint): Bitmap {
         val out = art.base.copy(Bitmap.Config.ARGB_8888, true)
         val c = Canvas(out)
         c.drawBitmap(paint, 0f, 0f, null)
@@ -173,6 +173,13 @@ private const val RAINBOW_STEP = 90f
 class StrokePainter(private val painting: Painting, private val brush: Brush, private val ink: Ink, size: Int, seed: Int) {
     private val canvas = painting.canvas
     private val width = brush.width(size)
+
+    /** Nothing is drawn further from the points than this: undo keeps the pixels up to here. */
+    private val reach = 2f + width * when {
+        brush == Brush.SPARKLE -> if (painting.night) 1.75f else 1.25f // the farthest sparkle, with its glow at night
+        painting.night && brush != Brush.ERASER -> 1.35f // the glow round the line
+        else -> 0.5f
+    }
     private val rng = Random(seed)
     private val path = Path()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -209,7 +216,6 @@ class StrokePainter(private val painting: Painting, private val brush: Brush, pr
         val fromY = if (count == 0) y else y1
         val step = hypot(x - fromX, y - fromY)
         painting.beforeChange?.let { before ->
-            val reach = width * REACH
             val oldX = if (count < 2) x else x0
             val oldY = if (count < 2) y else y0
             before(RectF(minOf(oldX, fromX, x) - reach, minOf(oldY, fromY, y) - reach, maxOf(oldX, fromX, x) + reach, maxOf(oldY, fromY, y) + reach))
@@ -339,8 +345,6 @@ class StrokePainter(private val painting: Painting, private val brush: Brush, pr
     }
 
     private companion object {
-        /** Nothing is drawn further from the points than this many line widths. */
-        const val REACH = 1.5f
         const val SPARKLE_GAP = 7f
     }
 }

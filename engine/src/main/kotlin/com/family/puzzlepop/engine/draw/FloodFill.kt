@@ -19,6 +19,7 @@ fun floodFill(pixels: IntArray, width: Int, height: Int, x: Int, y: Int, toleran
     val tg = target shr 8 and 0xFF
     val tb = target and 0xFF
     val mask = ByteArray(width * height)
+    val out = if (grow > 0) ByteArray(width * height) else mask
 
     fun open(i: Int): Boolean {
         if (mask[i] != 0.toByte()) return false
@@ -43,6 +44,10 @@ fun floodFill(pixels: IntArray, width: Int, height: Int, x: Int, y: Int, toleran
         var r = i
         while (r < rowStart + width - 1 && open(r + 1)) r++
         mask.fill(1, l, r + 1)
+        // Grown run by run, straight into the result: cheaper than going over the whole picture again afterwards.
+        if (grow > 0) for (to in max(0, row - grow)..min(height - 1, row + grow)) {
+            out.fill(1, to * width + max(0, l - rowStart - grow), to * width + min(width, r - rowStart + 1 + grow))
+        }
         left = min(left, l - rowStart)
         right = max(right, r - rowStart)
         top = min(top, row)
@@ -61,32 +66,5 @@ fun floodFill(pixels: IntArray, width: Int, height: Int, x: Int, y: Int, toleran
             }
         }
     }
-    return grown(FillArea(mask, width, left, top, right + 1, bottom + 1), height, grow)
-}
-
-/** [a] with every pixel spread by [by]: first along the rows, then down the columns. */
-private fun grown(a: FillArea, height: Int, by: Int): FillArea {
-    if (by <= 0) return a
-    val w = a.width
-    val l = max(0, a.left - by)
-    val r = min(w, a.right + by)
-    val t = max(0, a.top - by)
-    val b = min(height, a.bottom + by)
-    val across = ByteArray(a.mask.size)
-    for (y in a.top until a.bottom) {
-        var until = -1 // filled up to here
-        for (x in a.left until a.right) {
-            if (a.mask[y * w + x] == 0.toByte()) continue
-            val from = max(max(l, x - by), until + 1)
-            until = min(r - 1, x + by)
-            if (from <= until) across.fill(1, y * w + from, y * w + until + 1)
-        }
-    }
-    val out = ByteArray(a.mask.size)
-    for (y in a.top until a.bottom) for (dy in -by..by) {
-        val to = y + dy
-        if (to !in t until b) continue
-        for (x in l until r) if (across[y * w + x] != 0.toByte()) out[to * w + x] = 1
-    }
-    return FillArea(out, w, l, t, r, b)
+    return FillArea(out, width, max(0, left - grow), max(0, top - grow), min(width, right + 1 + grow), min(height, bottom + 1 + grow))
 }
