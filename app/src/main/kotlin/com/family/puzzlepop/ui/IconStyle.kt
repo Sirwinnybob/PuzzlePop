@@ -45,7 +45,6 @@ fun grownUpIcon(@DrawableRes id: Int): Int = when (id) {
     R.drawable.ic_play -> R.drawable.icg_play
     R.drawable.ic_play_again -> R.drawable.icg_play_again
     R.drawable.ic_puzzle_piece -> R.drawable.icg_puzzle_piece
-    R.drawable.ic_puzzle_piece_body -> R.drawable.icg_puzzle_piece_body
     R.drawable.ic_settings -> R.drawable.icg_settings
     R.drawable.ic_size_big -> R.drawable.icg_size_big
     R.drawable.ic_size_small -> R.drawable.icg_size_small

@@ -1,11 +1,16 @@
 package com.family.puzzlepop.newpuzzle
 
+import com.family.puzzlepop.ui.Mascot
+import com.family.puzzlepop.ui.MascotIdle
+import com.family.puzzlepop.ui.MascotMotion
+import com.family.puzzlepop.ui.MascotMove
 import com.family.puzzlepop.ui.isNarrowPortrait
 import com.family.puzzlepop.ui.isShortLandscape
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -98,6 +103,7 @@ import com.family.puzzlepop.engine.options.RotationMode
 import com.family.puzzlepop.engine.options.Snap
 import com.family.puzzlepop.library.ThumbImage
 import java.io.File
+import kotlin.math.max
 import kotlin.math.roundToInt
 import com.family.puzzlepop.ui.iconPainter
 
@@ -292,12 +298,7 @@ fun NewPuzzleSheet(
 @Composable
 private fun SheetHeader(small: Boolean = false, phone: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(
-            iconPainter(R.drawable.ic_puzzle_piece),
-            contentDescription = null,
-            tint = Color.Unspecified,
-            modifier = Modifier.size(if (small) 32.dp else if (phone) 36.dp else 44.dp).rotate(-8f),
-        )
+        Mascot(Modifier.size(if (small) 32.dp else if (phone) 36.dp else 44.dp), tappable = true, greets = true) { turn -= 8f }
         Text(
             stringResource(R.string.sheet_title),
             style = if (small) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
@@ -734,7 +735,7 @@ private fun ToggleTile(t: Toggle, modifier: Modifier) {
         modifier = modifier,
         corner = 18.dp,
     ) { c ->
-        IconBadge(t.icon, 40.dp, 28.dp, faded = !t.on)
+        if (t.icon == R.drawable.ic_puzzle_piece) HelperBadge(t.on) else IconBadge(t.icon, 40.dp, 28.dp, faded = !t.on)
         Text(
             stringResource(t.title),
             color = c,
@@ -752,6 +753,32 @@ private fun ToggleTile(t: Toggle, modifier: Modifier) {
             lineHeight = 14.sp,
             fontWeight = FontWeight.ExtraBold,
         )
+    }
+}
+
+/** The helper is the mascot itself: asleep while it is off, and it wakes up with a hop. */
+@Composable
+private fun HelperBadge(on: Boolean) {
+    val motion = remember { MascotMotion() }
+    val asleep = animateFloatAsState(if (on) 0f else 1f, tween(250), label = "asleep")
+    val before = remember { booleanArrayOf(on) }
+    LaunchedEffect(on) {
+        if (on && !before[0]) motion.play(MascotMove.HOP)
+        before[0] = on
+    }
+    BadgeDisc(40.dp) {
+        Mascot(
+            Modifier.size(28.dp).graphicsLayer { alpha = 1f - 0.55f * asleep.value },
+            idle = if (on) MascotIdle.CALM else MascotIdle.STILL,
+            motion = motion,
+        ) {
+            val z = asleep.value
+            blink = max(blink, z)
+            sway -= 9f * z
+            head -= 22f * z
+            hand += 30f * z
+            squash += 0.25f * z
+        }
     }
 }
 

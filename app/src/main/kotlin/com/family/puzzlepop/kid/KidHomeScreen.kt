@@ -78,7 +78,8 @@ import com.family.puzzlepop.data.PuzzleEntity
 import com.family.puzzlepop.draw.CrayonCircle
 import com.family.puzzlepop.library.ThumbImage
 import com.family.puzzlepop.ui.PopIns
-import com.family.puzzlepop.ui.TappableMascot
+import com.family.puzzlepop.ui.Mascot
+import com.family.puzzlepop.ui.MascotBody
 import com.family.puzzlepop.ui.iconPainter
 import com.family.puzzlepop.ui.isShortLandscape
 import com.family.puzzlepop.ui.popIn
@@ -298,7 +299,7 @@ private fun KidTiles(
                 // The list's spacing follows the strip, so it is that much shorter itself.
                 Box(Modifier.height(strip - gap).semantics { contentDescription = name; heading() }) {
                     val mascot = if (short) 44.dp else 64.dp
-                    TappableMascot(R.drawable.ic_kid_mode, Modifier.offset(y = (strip - mascot) / 2).size(mascot))
+                    Mascot(Modifier.offset(y = (strip - mascot) / 2).size(mascot), who = MascotBody.STAR, tappable = true, floating = true, greets = true)
                 }
             }
             if (ui.loaded && ui.photos.isEmpty() && tiles.isEmpty()) {

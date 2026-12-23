@@ -2,4 +2,6 @@
 <!-- Window background shown before Compose draws. Must match `background` in ui/theme/Theme.kt. -->
 <resources>
     <color name="window_background">#FAF8FC</color>
+    <!-- Circle behind the splash icon: the middle of the gradient in drawable/ic_launcher_background.xml. -->
+    <color name="splash_icon_background">#A4D9FF</color>
 </resources>

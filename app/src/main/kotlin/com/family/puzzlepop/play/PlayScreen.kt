@@ -97,14 +97,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.graphics.TransformOrigin
 import com.family.puzzlepop.ui.PopIns
 import com.family.puzzlepop.ui.LocalIconStyle
+import com.family.puzzlepop.ui.Mascot
+import com.family.puzzlepop.ui.MascotIdle
 import com.family.puzzlepop.ui.IconStyle
 import androidx.compose.material3.LocalContentColor
 import com.family.puzzlepop.ui.popIn
 import com.family.puzzlepop.ui.squish
 import kotlin.math.PI
+import kotlin.math.max
 import kotlin.math.sin
 import com.family.puzzlepop.ui.iconPainter
 
@@ -316,7 +318,7 @@ fun PlayScreen(
 
 @Composable
 private fun LoadingPuzzle(progress: Float) {
-    val hop by rememberInfiniteTransition(label = "loading").animateFloat(
+    val hop = rememberInfiniteTransition(label = "loading").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(800, easing = LinearEasing)),
@@ -327,20 +329,18 @@ private fun LoadingPuzzle(progress: Float) {
         verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         modifier = Modifier.fillMaxSize(),
     ) {
-        Icon(
-            iconPainter(R.drawable.ic_puzzle_piece),
-            contentDescription = stringResource(R.string.cd_loading_puzzle),
-            tint = Color.Unspecified,
-            modifier = Modifier.size(96.dp).graphicsLayer {
-                val height = sin(hop * PI.toFloat())
-                // Squashed flat where it lands, a little stretched in the air.
-                val squash = (1f - height / 0.3f).coerceAtLeast(0f)
-                transformOrigin = TransformOrigin(0.5f, 1f)
-                translationY = -48.dp.toPx() * height
-                scaleX = 1f + 0.2f * squash - 0.06f * height
-                scaleY = 1f - 0.2f * squash + 0.08f * height
-            },
-        )
+        Mascot(Modifier.size(96.dp), idle = MascotIdle.CALM, description = stringResource(R.string.cd_loading_puzzle)) {
+            val t = hop.value
+            val height = sin(t * PI.toFloat())
+            // Squashed flat where it lands, a little stretched in the air; the tabs flap along behind.
+            squash += (1f - height / 0.3f).coerceAtLeast(0f) - 0.35f * height
+            lift += 0.5f * height
+            val flap = sin(t * 2 * PI.toFloat())
+            head += 12f * flap
+            hand += 30f * flap
+            lookY -= 0.8f * height
+            laugh = max(laugh, height)
+        }
         Text(stringResource(R.string.play_loading), style = MaterialTheme.typography.headlineSmall)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(320.dp))
     }

@@ -55,7 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -78,6 +78,13 @@ import kotlin.math.sign
 import com.family.puzzlepop.ui.iconPainter
 import com.family.puzzlepop.ui.IconStyle
 import com.family.puzzlepop.ui.LocalIconStyle
+import com.family.puzzlepop.ui.MASCOT_UNITS
+import com.family.puzzlepop.ui.MascotBody
+import com.family.puzzlepop.ui.MascotIdle
+import com.family.puzzlepop.ui.MascotMotion
+import com.family.puzzlepop.ui.MascotPose
+import com.family.puzzlepop.ui.idleMotionOn
+import com.family.puzzlepop.ui.rememberMascotArt
 
 // The thumb, which is also the slider's height.
 private val ThumbSize = 64.dp
@@ -225,7 +232,12 @@ private fun PieceSlider(
             tilt.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = 260f))
         }
     }
-    val face = rememberThumbFace()
+    val art = rememberMascotArt(MascotBody.PIECE)
+    val pose = remember { MascotPose() }
+    val motion = remember { MascotMotion() }
+    val plain = LocalIconStyle.current == IconStyle.GROWN_UP // grown-up icons have no faces
+    val awake = idleMotionOn() && !dragging && !plain
+    LaunchedEffect(awake) { if (awake) motion.idle(MascotIdle.CALM) }
     val density = LocalDensity.current
     val thumbPx = with(density) { thumbSize.toPx() }
     BoxWithConstraints(
@@ -297,29 +309,41 @@ private fun PieceSlider(
                 }
             },
         )
-        // The thumb: the mascot's body with an even white "sticker" outline and (playful style) a live face. The outline is the
-        // same body, at the same size, stamped a few dp out all round, so it hugs the shape exactly (a scaled-up
-        // copy would sit off-centre, because the piece's tabs make it lopsided inside its viewport).
-        val body = iconPainter(R.drawable.ic_puzzle_piece_body)
+        // The thumb: the mascot, live, with an even white "sticker" outline. In the grown-up style it is the flat body,
+        // and the outline is that body, at the same size, stamped a few dp out all round, so it hugs the shape exactly
+        // (a scaled-up copy would sit off-centre, because the piece's tabs make it lopsided inside its viewport).
+        val body = painterResource(R.drawable.icg_puzzle_piece_body)
         val white = remember { ColorFilter.tint(Color.White) }
-        val plain = LocalIconStyle.current == IconStyle.GROWN_UP // grown-up icons have no faces
         Spacer(
             Modifier
                 .offset { IntOffset((fraction.value * span).roundToInt(), ((heightPx - thumbPx) / 2).roundToInt()) }
                 .size(thumbSize)
                 .graphicsLayer {
-                    rotationZ = tilt.value
+                    if (plain) rotationZ = tilt.value
                     scaleX = thumbScale.value
                     scaleY = thumbScale.value
                 }
                 .drawBehind {
                     val ring = 2.5.dp.toPx()
                     inset(ring) {
-                        for ((dx, dy) in OutlineDirections) {
-                            translate(dx * ring, dy * ring) { with(body) { draw(size, colorFilter = white) } }
+                        if (plain) {
+                            for ((dx, dy) in OutlineDirections) {
+                                translate(dx * ring, dy * ring) { with(body) { draw(size, colorFilter = white) } }
+                            }
+                            with(body) { draw(size) }
+                        } else {
+                            pose.reset()
+                            motion.put(pose)
+                            // It looks where it is going, with its tabs trailing behind.
+                            val lean = tilt.value
+                            pose.turn += lean
+                            pose.head -= 1.4f * lean
+                            pose.hand -= 1.6f * lean
+                            pose.lookX += lean / 12f
+                            pose.shock = fraction.value
+                            pose.blast = blast.value
+                            with(art) { draw(pose, sticker = ring * MASCOT_UNITS / size.width) }
                         }
-                        with(body) { draw(size) }
-                        if (!plain) with(face) { draw(shock = fraction.value, blast = blast.value) }
                     }
                 },
         )
@@ -390,20 +414,4 @@ private fun EndButton(@DrawableRes icon: Int, label: String, tint: Tint, enabled
     ) {
         Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
     }
-}
-
-@Composable
-private fun rememberThumbFace(): ThumbFace {
-    val colors = FaceColors(
-        ink = colorResource(R.color.icon_ink),
-        blush = colorResource(R.color.icon_blush),
-        coral = colorResource(R.color.icon_coral),
-        sun = colorResource(R.color.icon_sun),
-        sky = colorResource(R.color.icon_sky),
-        skyDark = colorResource(R.color.icon_sky_dark),
-        leaf = colorResource(R.color.icon_leaf),
-        grape = colorResource(R.color.icon_grape),
-        grapeLight = colorResource(R.color.icon_grape_light),
-    )
-    return remember(colors.ink, colors.skyDark) { ThumbFace(colors) }
 }

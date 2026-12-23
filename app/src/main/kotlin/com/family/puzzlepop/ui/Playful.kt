@@ -2,19 +2,12 @@ package com.family.puzzlepop.ui
 
 import android.animation.ValueAnimator
 import android.os.SystemClock
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
@@ -22,17 +15,14 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -40,7 +30,6 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private const val TWO_PI = (2 * PI).toFloat()
 
@@ -52,10 +41,6 @@ private const val POP_FROM = 0.8f
 private const val POP_STEP_MS = 60L
 private const val POP_MAX_STEPS = 8
 private const val POP_WINDOW_MS = 1500L
-
-private const val MASCOT_HOP_MS = 900
-private const val MASCOT_STARS = 6
-private val STAR_COLORS = arrayOf(Color(0xFFFFB400), Color(0xFFFF5A5F), Color(0xFF3DA5FF))
 
 /** False while something covers the screen (nap, break), so no idle loop keeps drawing frames under it. */
 val LocalIdleMotion = compositionLocalOf { true }
@@ -184,61 +169,4 @@ fun DrawScope.drawStar(path: Path, centre: Offset, radius: Float, color: Color, 
     }
     path.close()
     drawPath(path, color, alpha = alpha)
-}
-
-/**
- * A drawing that, when tapped, squashes, jumps, spins and throws a few stars. With [sway] it also idles with a
- * slow bob and sway; without, it asks for no frames until tapped. Pure decoration: a plain tap detector, so no
- * ripple and nothing for a screen reader.
- */
-@Composable
-fun TappableMascot(@DrawableRes icon: Int, modifier: Modifier = Modifier, sway: Boolean = true) {
-    val seconds = if (sway) rememberIdleSeconds() else null
-    val hop = remember { Animatable(1f) } // 0..1 through one jump; 1 = standing
-    val scope = rememberCoroutineScope()
-    val star = remember { Path() }
-    Box(
-        modifier
-            .pointerInput(Unit) {
-                detectTapGestures {
-                    scope.launch {
-                        hop.snapTo(0f)
-                        hop.animateTo(1f, tween(MASCOT_HOP_MS, easing = LinearEasing))
-                    }
-                }
-            }
-            .drawBehind {
-                val h = hop.value
-                if (h >= 1f) return@drawBehind
-                val d = size.minDimension * (0.35f + 0.65f * (1f - (1f - h) * (1f - h)))
-                for (k in 0 until MASCOT_STARS) {
-                    val a = k * TWO_PI / MASCOT_STARS
-                    drawStar(
-                        star, Offset(center.x + cos(a) * d, center.y + sin(a) * d), size.minDimension * 0.13f,
-                        STAR_COLORS[k % STAR_COLORS.size], alpha = 1f - h, turn = h * TWO_PI / 2,
-                    )
-                }
-            },
-    ) {
-        Icon(
-            iconPainter(icon),
-            contentDescription = null,
-            tint = Color.Unspecified,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                val t = seconds?.floatValue ?: 0f
-                val h = hop.value
-                // Squash (first 15%), fly and spin (to 85%), squash again on landing.
-                val squash = when {
-                    h < 0.15f -> sin(h / 0.15f * TWO_PI / 2)
-                    h > 0.85f && h < 1f -> sin((h - 0.85f) / 0.15f * TWO_PI / 2)
-                    else -> 0f
-                }
-                val air = ((h - 0.15f) / 0.7f).coerceIn(0f, 1f)
-                scaleX = 1f + 0.18f * squash
-                scaleY = 1f - 0.22f * squash
-                translationY = size.height * (0.04f * sin(t * TWO_PI / 3.2f) - 0.5f * sin(air * TWO_PI / 2) + 0.11f * squash)
-                rotationZ = 5f * sin(t * TWO_PI / 4.6f) + 360f * air * air * (3f - 2f * air)
-            },
-        )
-    }
 }
