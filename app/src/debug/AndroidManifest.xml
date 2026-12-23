@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only; none of this is in the released app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:label="@string/debug_label"
+        tools:replace="android:label">
+        <!-- Shows one screen, filled with sample puzzles, for tools/store_screenshots.py. -->
+        <activity
+            android:name=".store.StoreSceneActivity"
+            android:exported="true" />
+    </application>
+
+</manifest>

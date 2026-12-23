@@ -18,6 +18,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.toSize
 import com.family.puzzlepop.BuildConfig
 import com.family.puzzlepop.engine.game.DropResult
 import com.family.puzzlepop.engine.game.PuzzleGame
+import com.family.puzzlepop.engine.options.RotationMode
 import com.family.puzzlepop.render.RenderedPuzzle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -99,6 +101,17 @@ private const val FINISH_FIT_NANOS = 700_000_000L
 /** A sideways phone's "You did it!" card, with its margins: it stands to the right of the picture. */
 internal const val DONE_CARD_SIDE_W_DP = 332f
 private const val FINISH_CARD_DP = 190f
+
+/** One wheel notch: zoom, and (any-angle puzzles) degrees a held piece turns. */
+private const val WHEEL_ZOOM = 1.15f
+private const val WHEEL_TURN_DEG = 10f
+private const val WHEEL_PAUSE_MS = 300L
+
+/** How far one notch turns a piece at angle [rot]: never past upright, so the wheel can bring it exactly there. */
+internal fun wheelTurn(rot: Float, way: Float): Float {
+    val toUpright = if (way > 0f) (360f - rot) % 360f else rot % 360f // degrees left in that direction
+    return way * if (toUpright > 0.01f && toUpright < 1.5f * WHEEL_TURN_DEG) toUpright else WHEEL_TURN_DEG
+}
 private const val FINISH_CARD_MAX = 0.35f
 private const val FINISH_PADDING_DP = 28f
 private const val MAX_REST_ZOOM_DRIFT = 0.25f
@@ -239,6 +252,8 @@ internal fun PuzzleCanvas(
     insets: Edges<Float> = NO_EDGES,
     /** Which layout the buttons have: where the tray's handle goes, and the finished picture. */
     place: ControlsPlace = ControlsPlace.TOP,
+    /** Filled in here, for the zoom buttons and keys outside. */
+    zoom: CanvasZoom? = null,
     /** The finish show to play on the picture, from the moment this is set. */
     finish: FinishShow? = null,
     /** Speed test only: receives a handle that moves the camera and lifts pieces from code (null again on dispose). */
@@ -729,7 +744,7 @@ internal fun PuzzleCanvas(
     fun finishedCamera(): Camera {
         val vp = view.viewport
         val i = insetsNow.value
-        val side = placeNow.value == ControlsPlace.SIDE
+        val side = placeNow.value.cardBeside
         val area = if (side) androidx.compose.ui.geometry.Rect(0f, 0f, vp.width - DONE_CARD_SIDE_W_DP * density - i.right, vp.height)
         else androidx.compose.ui.geometry.Rect(0f, 0f, vp.width, vp.height - minOf(FINISH_CARD_DP * density, FINISH_CARD_MAX * vp.height))
         return Camera.fitIn(com.family.puzzlepop.engine.Box(0f, 0f, boardW, boardH), area, FINISH_PADDING_DP * density)
@@ -749,6 +764,29 @@ internal fun PuzzleCanvas(
         val cam = view.camera ?: return@LaunchedEffect
         view.tray = trayFor(view.viewport)
         if (abs(cam.scale / view.fitScale - 1f) < 0.02f) fitCamera(animate = true)
+    }
+
+    /** Zooms by [factor] about [at] (screen), within the same limits as a pinch. */
+    fun zoomAt(at: Offset, factor: Float, animate: Boolean) {
+        val cam = view.camera ?: return
+        val next = if (kid) {
+            cam.transformed(at, factor, 0f, 0f, view.fitScale, KID_MAX_ZOOM * view.fitScale).keepTableInView(view.table, tableRect())
+        } else {
+            cam.transformed(at, factor, 0f, 0f, 0.5f * view.fitScale, 8f * view.fitScale).keepCentreInside(view.table, view.viewport)
+        }
+        if (animate) {
+            animateCamera(next, true)
+        } else {
+            view.cameraAnim?.cancel()
+            view.camera = next
+            if (view.restIsStale()) view.rebase()
+        }
+    }
+    if (zoom != null) {
+        androidx.compose.runtime.SideEffect {
+            zoom.by = { zoomAt(tableRect().center, it, animate = true) }
+            zoom.fit = { fitCamera(animate = true) }
+        }
     }
 
     LaunchedEffect(vm) {
@@ -984,7 +1022,55 @@ internal fun PuzzleCanvas(
                     letGo(p)
                 }
 
+                var wheel = 0f
+                var wheelRest: Job? = null
+                var wheelAt = 0L
+
+                /**
+                 * The mouse wheel (or two fingers on a touchpad): turns the piece being held, scrolls the tray, or
+                 * zooms where the pointer is.
+                 */
+                fun onWheel(ch: androidx.compose.ui.input.pointer.PointerInputChange) {
+                    val dy = ch.scrollDelta.y
+                    val tl = view.tray
+                    if (dy == 0f) return
+                    if (drags.size > 0) {
+                        val p = drags.piece[0]
+                        val mode = vm.options.value.rotation
+                        if (mode == RotationMode.OFF || game.isLocked(p)) return
+                        if (ch.uptimeMillis - wheelAt > WHEEL_PAUSE_MS) wheel = 0f // a new push: forget the last one's rest
+                        wheelAt = ch.uptimeMillis
+                        wheel += dy
+                        if (abs(wheel) < 1f) return
+                        val way = if (wheel > 0f) 1f else -1f
+                        wheel = 0f
+                        val rot = game.rotation(p)
+                        val turn = if (mode == RotationMode.QUARTER) way * TAP_TURN_DEG else wheelTurn(rot, way)
+                        groupPivot(p)
+                        vm.rotate(p, turn)
+                        liftOf[p]?.rotateBy(turn, pivot[0], pivot[1])
+                        val cam = view.camera ?: return
+                        val world = cam.toWorld(ch.position)
+                        drags.grabX[0] = world.x - game.x(p)
+                        drags.grabY[0] = world.y - game.y(p)
+                    } else if (showTray && tl != null && !view.trayCollapsed && tl.trayRect.contains(ch.position)) {
+                        scrollTrayBy(dy * tl.slotSize)
+                    } else {
+                        zoomAt(ch.position, WHEEL_ZOOM.pow(-dy), animate = false)
+                        // Sharp again once the wheel rests; re-drawing at every notch would stutter.
+                        wheelRest?.cancel()
+                        wheelRest = scope.launch {
+                            kotlinx.coroutines.delay(150)
+                            view.rebaseIfNeeded()
+                        }
+                    }
+                }
+
                 fun handle(event: PointerEvent) {
+                    if (event.type == androidx.compose.ui.input.pointer.PointerEventType.Scroll) {
+                        event.changes.firstOrNull()?.let { onWheel(it); it.consume() }
+                        return
+                    }
                     val cam = view.camera ?: return
                     router.rotation = vm.options.value.rotation
                     val changes = event.changes

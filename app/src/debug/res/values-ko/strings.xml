@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">퍼즐팝 (테스트)</string>
+    <string name="debug_label">퍼즐팝 (테스트)</string>
 </resources>

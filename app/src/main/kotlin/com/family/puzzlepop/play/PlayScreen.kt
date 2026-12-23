@@ -23,6 +23,19 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.family.puzzlepop.ui.isDesktop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -179,8 +192,40 @@ fun PlayScreen(
     }
 
     val rendered = ui.rendered
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        val place = controlsPlace(maxWidth, maxHeight)
+    val desktop = remember { isDesktop(context) }
+    val zoom = remember { CanvasZoom() }
+    val onPeek = { on: Boolean -> if (!on) vm.setPeek(false) else if (vm.tryPeek()) vm.setPeek(true) }
+    // Keyboard shortcuts (any device with a keyboard). Kid mode has none, so banging on keys does nothing.
+    val keys = remember { FocusRequester() }
+    val playing = rendered != null && !ui.complete
+    LaunchedEffect(playing) { if (!kid && playing) keys.requestFocus() }
+    fun onKey(e: KeyEvent): Boolean {
+        if (kid || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) return false
+        val down = e.type == KeyEventType.KeyDown
+        val first = down && e.nativeKeyEvent.repeatCount == 0
+        if (e.key == Key.Escape) {
+            if (first) goHome()
+            return true
+        }
+        if (!playing) return false
+        when (e.key) {
+            Key.Spacebar -> if (opts.peek == PeekMode.NEVER) return false else if (first) onPeek(true) else if (!down) onPeek(false)
+            Key.H -> if (first && opts.hintButton) vm.requestHint()
+            Key.B -> if (first) { if (boxShown) vm.hideBox() else vm.showBox() }
+            Key.T -> if (first && opts.showTray) vm.setTrayCollapsed(!vm.trayCollapsed.value)
+            Key.Plus, Key.Equals, Key.NumPadAdd -> if (down) zoom.by(ZOOM_STEP)
+            Key.Minus, Key.NumPadSubtract -> if (down) zoom.by(1 / ZOOM_STEP)
+            Key.Zero, Key.NumPad0 -> if (first) zoom.fit()
+            else -> return false
+        }
+        return true
+    }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+            // Preview: Space must peek even when a button that was clicked still has the focus.
+            .onPreviewKeyEvent(::onKey).focusRequester(keys).focusable(),
+    ) {
+        val place = controlsPlace(maxWidth, maxHeight, desktop, kid)
         val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         val space = controlsSpace(place, kid, card = boxShown)
         val density = LocalDensity.current
@@ -196,7 +241,7 @@ fun PlayScreen(
             rendered == null -> LoadingPuzzle(ui.loading ?: 0f)
             else -> PuzzleCanvas(
                 vm, rendered, peeking = { peeking.value }, modifier = Modifier.fillMaxSize(),
-                showTray = opts.showTray && !ui.complete, kid = kid, insets = insets, place = place, finish = finishShow,
+                showTray = opts.showTray && !ui.complete, kid = kid, insets = insets, place = place, finish = finishShow, zoom = zoom,
             )
         }
         if (rendered != null && boxShown && !kid && !ui.complete) {
@@ -220,7 +265,7 @@ fun PlayScreen(
                 placed = ui.placed,
                 total = ui.total,
                 onHome = goHome,
-                onPeek = { on -> if (!on) vm.setPeek(false) else if (vm.tryPeek()) vm.setPeek(true) },
+                onPeek = onPeek,
                 picture = rendered?.ghost?.takeIf { opts.peek != PeekMode.NEVER },
                 timeStatus = timeStatus,
                 hintShown = opts.hintButton,
@@ -233,6 +278,7 @@ fun PlayScreen(
                 timerRunning = !ui.complete,
                 elapsedNow = vm::elapsedNow,
                 onDebugSolve = if (BuildConfig.DEBUG) vm::debugSolveStep else null,
+                zoom = zoom,
             )
             if (kid) KidControls(state, place, Modifier.windowInsetsPadding(bars))
             else GrownUpControls(state, place, this@BoxWithConstraints.maxWidth, Modifier.windowInsetsPadding(bars))
@@ -253,7 +299,7 @@ fun PlayScreen(
             }
             DoneOverlay(
                 visible = showCard,
-                side = place == ControlsPlace.SIDE,
+                side = place.cardBeside,
                 elapsedMs = ui.elapsedMs,
                 moves = ui.moves,
                 newBest = ui.newBest,
@@ -414,7 +460,7 @@ private fun DoneCard(
                         )
                     } else if (!kid) {
                         Text(
-                            stringResource(R.string.play_done_time, formatElapsed(elapsedMs)) + "\n" +
+                            stringResource(R.string.play_done_time, formatElapsed(elapsedMs)) + "  ·  " +
                                 stringResource(R.string.play_done_moves, moves),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleMedium,

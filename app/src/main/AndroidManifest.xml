@@ -6,6 +6,9 @@
     <!-- Photos are taken through the system camera app, so no CAMERA permission is needed. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Laptops without a touchscreen can have it too: everything works with a mouse or touchpad. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />

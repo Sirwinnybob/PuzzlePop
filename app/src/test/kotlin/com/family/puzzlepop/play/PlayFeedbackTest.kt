@@ -1,5 +1,6 @@
 package com.family.puzzlepop.play
 
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,5 +42,25 @@ class PlayFeedbackTest {
         lift.arriveNow()
         assertEquals(1, arrived)
         assertTrue(lift.isDone)
+    }
+
+    /** From any angle and in either direction the wheel stops exactly at upright. */
+    @Test
+    fun wheelCanTurnAPieceUpright() {
+        for (start in listOf(3f, 47.3f, 180f, 356f)) for (way in listOf(1f, -1f)) {
+            var rot = start
+            var steps = 0
+            while (minOf(rot, 360f - rot) > 0.02f && steps < 60) { rot = (rot + wheelTurn(rot, way) + 360f) % 360f; steps++ }
+            assertTrue("from $start going $way", steps < 40)
+        }
+    }
+
+    @Test
+    fun laptopWindowsGetThePanelOnlyWhenRoomy() {
+        assertEquals(ControlsPlace.PANEL, controlsPlace(1536.dp, 864.dp, desktop = true, kid = false))
+        assertEquals(ControlsPlace.TOP, controlsPlace(1536.dp, 864.dp, desktop = true, kid = true))
+        assertEquals(ControlsPlace.TOP, controlsPlace(1318.dp, 824.dp, desktop = false, kid = false))
+        assertEquals(ControlsPlace.TOP_AND_BOTTOM, controlsPlace(412.dp, 732.dp, desktop = true, kid = false))
+        assertEquals(ControlsPlace.SIDE, controlsPlace(892.dp, 412.dp, desktop = false, kid = false))
     }
 }
