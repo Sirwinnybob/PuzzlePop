@@ -40,7 +40,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +60,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import com.family.puzzlepop.ui.iconPainter
 
 /** The tray's thickness across the screen edge it sits on. */
 const val TRAY_THICKNESS_DP = 132f
@@ -349,7 +349,7 @@ fun TrayControls(
             modifier = Modifier.placeAt(layout.handleRect, density).semantics { contentDescription = a11y },
         ) {
             val icon = @Composable {
-                Icon(painterResource(R.drawable.ic_tray), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
+                Icon(iconPainter(R.drawable.ic_tray), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
             }
             val label = @Composable { Text("$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
             if (layout.vertical) {
@@ -515,7 +515,7 @@ private fun TrayButton(
                     Text("+1", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = colors.primary)
                 } else {
                     Icon(
-                        painterResource(icon), contentDescription = null, tint = Color.Unspecified,
+                        iconPainter(icon), contentDescription = null, tint = Color.Unspecified,
                         modifier = Modifier.size(24.dp).rotate(iconTurn),
                     )
                 }

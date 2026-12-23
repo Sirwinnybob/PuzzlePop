@@ -25,12 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.family.puzzlepop.R
+import com.family.puzzlepop.ui.iconPainter
 
 /**
  * Plain steps for turning on Android's screen pinning with "Ask for PIN before unpinning", so a child
@@ -53,7 +53,7 @@ fun PinningGuideSheet(onDismiss: () -> Unit, onStart: (() -> Unit)? = null) {
                 .padding(bottom = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(R.drawable.ic_grownup), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
+                Icon(iconPainter(R.drawable.ic_grownup), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
                 Text(stringResource(R.string.pin_guide_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Text(stringResource(R.string.pin_guide_intro), style = MaterialTheme.typography.bodyLarge)

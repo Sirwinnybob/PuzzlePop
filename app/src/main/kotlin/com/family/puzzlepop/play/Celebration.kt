@@ -26,6 +26,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
+import com.family.puzzlepop.ui.drawStar
 
 // Times (s) in finish.wav, mirrored from FANFARE / BIG_HITS / HORNS in tools/make_sounds.py.
 /** Every trumpet note onset. */
@@ -66,6 +67,7 @@ private fun FanfareShow(modifier: Modifier) {
     val parts = remember { ShowParts(Random(System.nanoTime())) }
     val bell = remember { Path() }
     val flag = remember { Path() }
+    val star = remember { Path() }
     val elapsedNanos = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         var start = -1L
@@ -80,7 +82,7 @@ private fun FanfareShow(modifier: Modifier) {
         val t = elapsedNanos.longValue / 1e9f
         if (t > SHOW_S) return@Canvas
         fireworks(t, parts, density)
-        cannons(t, parts, density)
+        cannons(t, parts, density, star)
         trumpets(t, parts, bell, flag)
     }
 }
@@ -136,7 +138,7 @@ private fun DrawScope.fireworks(t: Float, p: ShowParts, density: Float) {
 private const val CANNON_BITS = 55
 private const val CANNON_LIFE_S = 2.6f
 
-private fun DrawScope.cannons(t: Float, p: ShowParts, density: Float) {
+private fun DrawScope.cannons(t: Float, p: ShowParts, density: Float, star: Path) {
     val w = size.width
     val h = size.height
     val drag = 1.6f
@@ -159,12 +161,17 @@ private fun DrawScope.cannons(t: Float, p: ShowParts, density: Float) {
                 val y = h + vy * slow + 0.5f * gravity * a * a
                 if (y > h + bitH || x < -bitW || x > w + bitW) continue
                 rotate(p.bitSpin[i] * a + p.bitPhase[i] * 57f, Offset(x, y)) {
-                    drawRect(
-                        PARTY_COLORS[p.bitColor[i]],
-                        topLeft = Offset(x - bitW / 2, y - bitH / 2),
-                        size = Size(bitW, bitH * (0.5f + 0.5f * sin(a * 9f + p.bitPhase[i]))),
-                        alpha = alpha,
-                    )
+                    val color = PARTY_COLORS[p.bitColor[i]]
+                    when (k % 3) {
+                        0 -> drawCircle(color, bitW * 0.55f, Offset(x, y), alpha = alpha)
+                        1 -> drawStar(star, Offset(x, y), bitW * 0.9f, color, alpha)
+                        else -> drawRect(
+                            color,
+                            topLeft = Offset(x - bitW / 2, y - bitH / 2),
+                            size = Size(bitW, bitH * (0.5f + 0.5f * sin(a * 9f + p.bitPhase[i]))),
+                            alpha = alpha,
+                        )
+                    }
                 }
             }
         }

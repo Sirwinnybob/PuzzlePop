@@ -70,7 +70,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +93,7 @@ import com.family.puzzlepop.engine.options.RotationMode
 import com.family.puzzlepop.engine.options.Snap
 import com.family.puzzlepop.library.ThumbImage
 import java.io.File
+import com.family.puzzlepop.ui.iconPainter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -270,7 +270,7 @@ fun NewPuzzleSheet(
 private fun SheetHeader(small: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(
-            painterResource(R.drawable.ic_puzzle_piece),
+            iconPainter(R.drawable.ic_puzzle_piece),
             contentDescription = null,
             tint = Color.Unspecified,
             modifier = Modifier.size(if (small) 32.dp else 44.dp).rotate(-8f),
@@ -556,7 +556,7 @@ private fun StartArea(creating: Boolean, failed: Boolean, onStart: () -> Unit) {
                 } else {
                     Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         Icon(
-                            painterResource(R.drawable.ic_play),
+                            iconPainter(R.drawable.ic_play),
                             contentDescription = null,
                             tint = Color.Unspecified,
                             modifier = Modifier.size(34.dp).offset(x = 2.dp),
@@ -684,7 +684,7 @@ private fun <T> ChoiceCard(
             .padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
             Text(stringResource(title), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = tint.onSoft(dark))
         }
         Row(

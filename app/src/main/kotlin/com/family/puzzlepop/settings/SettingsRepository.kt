@@ -80,6 +80,7 @@ class SettingsRepository(context: Context) {
         val lastPreset = stringPreferencesKey("last_preset")
         val pinningGuideSeen = booleanPreferencesKey("pinning_guide_seen")
         val bigCelebration = booleanPreferencesKey("big_celebration")
+        val grownUpIcons = booleanPreferencesKey("grown_up_icons")
     }
 
     val kidSettings: Flow<KidSettings> = store.data.map { readSettings(it) }
@@ -239,6 +240,12 @@ class SettingsRepository(context: Context) {
     val bigCelebration: Flow<Boolean> = store.data.map { it[K.bigCelebration] ?: true }
     suspend fun setBigCelebration(v: Boolean) {
         store.edit { it[K.bigCelebration] = v }
+    }
+
+    /** The flat icon set instead of the cartoony one, outside kid mode. */
+    val grownUpIcons: Flow<Boolean> = store.data.map { it[K.grownUpIcons] ?: false }
+    suspend fun setGrownUpIcons(v: Boolean) {
+        store.edit { it[K.grownUpIcons] = v }
     }
 
     val trayCollapsed: Flow<Boolean> = store.data.map { it[K.trayCollapsed] ?: false }

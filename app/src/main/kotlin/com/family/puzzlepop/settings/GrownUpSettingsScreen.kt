@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +61,10 @@ import com.family.puzzlepop.kid.KidShape
 import com.family.puzzlepop.kid.PinSetupScreen
 import com.family.puzzlepop.kid.PinningGuideSheet
 import kotlinx.coroutines.launch
+import com.family.puzzlepop.ui.iconPainter
+import androidx.compose.runtime.CompositionLocalProvider
+import com.family.puzzlepop.ui.IconStyle
+import com.family.puzzlepop.ui.LocalIconStyle
 
 /**
  * The grown-up settings (reached from the library behind the gate). Every change is saved at once,
@@ -133,6 +136,7 @@ fun GrownUpSettingsScreen(onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAb
         SectionCard {
             SectionTitle(R.string.settings_section_security, R.drawable.ic_grownup)
             LanguageRow()
+            IconStyleRow { grownUp -> scope.launch { repo.setGrownUpIcons(grownUp) } }
             FilledTonalButton(onClick = { changingPin = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                 Text(stringResource(R.string.settings_change_pin), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
@@ -156,7 +160,7 @@ fun GrownUpSettingsScreen(onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAb
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
+                Icon(iconPainter(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
                 Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     titleTaps++
                     if (titleTaps >= 7) toast?.cancel()
@@ -221,7 +225,7 @@ private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun SectionTitle(textRes: Int, iconRes: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
-        Icon(painterResource(iconRes), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
+        Icon(iconPainter(iconRes), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
         Text(stringResource(textRes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
 }
@@ -255,7 +259,7 @@ private fun KidShapeRow(value: KidShape, onChange: (KidShape) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                         modifier = Modifier.padding(8.dp),
                     ) {
-                        Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
+                        Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
                         Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
@@ -371,6 +375,48 @@ private fun LanguageRow() {
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Which icons grown-ups see. Each choice previews its own set, whichever is in use now. */
+@Composable
+private fun IconStyleRow(onChange: (grownUp: Boolean) -> Unit) {
+    val current = LocalIconStyle.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.settings_icons), fontSize = 19.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+            for (style in IconStyle.entries) {
+                val name = when (style) {
+                    IconStyle.PLAYFUL -> R.string.settings_icons_playful
+                    IconStyle.GROWN_UP -> R.string.settings_icons_grown_up
+                }
+                val selected = style == current
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    border = if (selected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 88.dp)
+                        .selectable(selected = selected, role = Role.RadioButton, onClick = { onChange(style == IconStyle.GROWN_UP) }),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                        modifier = Modifier.padding(8.dp),
+                    ) {
+                        CompositionLocalProvider(LocalIconStyle provides style) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (icon in listOf(R.drawable.ic_home, R.drawable.ic_hint, R.drawable.ic_puzzle_piece)) {
+                                    Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+                                }
+                            }
+                        }
+                        Text(stringResource(name), fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }

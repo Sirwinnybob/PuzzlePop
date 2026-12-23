@@ -86,7 +86,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,6 +105,13 @@ import com.family.puzzlepop.data.PhotoEntity
 import com.family.puzzlepop.newpuzzle.NewPuzzleSheet
 import com.family.puzzlepop.newpuzzle.NewPuzzleViewModel
 import java.io.File
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.family.puzzlepop.ui.TappableMascot
+import com.family.puzzlepop.ui.idleBob
+import com.family.puzzlepop.ui.popOnChange
+import com.family.puzzlepop.ui.squish
+import com.family.puzzlepop.ui.iconPainter
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
@@ -210,14 +216,14 @@ fun LibraryScreen(onOpenPuzzle: (String) -> Unit, onStartKidMode: () -> Unit, on
                     onClick = { unlockingSettings = true },
                     modifier = Modifier.heightIn(min = buttonHeight).semantics { contentDescription = settingsLabel },
                 ) {
-                    Icon(painterResource(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+                    Icon(iconPainter(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
                     if (!narrow) {
                         Spacer(Modifier.width(10.dp))
                         Text(settingsLabel, fontSize = labelSize, fontWeight = FontWeight.Bold)
                     }
                 }
                 FilledTonalButton(onClick = { startingKidMode = true }, modifier = Modifier.heightIn(min = buttonHeight)) {
-                    Icon(painterResource(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+                    Icon(iconPainter(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.kid_start), fontSize = labelSize, fontWeight = FontWeight.Bold)
                 }
@@ -227,7 +233,7 @@ fun LibraryScreen(onOpenPuzzle: (String) -> Unit, onStartKidMode: () -> Unit, on
             if (ui.loaded && !empty) {
                 ExtendedFloatingActionButton(
                     onClick = startAddPhoto,
-                    icon = { Icon(painterResource(R.drawable.ic_add_photo), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (short) 28.dp else 32.dp)) },
+                    icon = { Icon(iconPainter(R.drawable.ic_add_photo), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (short) 28.dp else 32.dp)) },
                     text = { Text(stringResource(R.string.library_add_photo), fontSize = if (short) 16.sp else 18.sp, fontWeight = FontWeight.Bold) },
                     modifier = Modifier.heightIn(min = if (short) 52.dp else 64.dp),
                 )
@@ -412,12 +418,8 @@ private fun LibraryGrid(
 @Composable
 private fun AppTitle(modifier: Modifier = Modifier, small: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (small) 8.dp else 12.dp)) {
-        Icon(
-            painterResource(R.drawable.ic_puzzle_piece),
-            contentDescription = null,
-            tint = Color.Unspecified,
-            modifier = Modifier.size(if (small) 32.dp else 40.dp),
-        )
+        // Still until tapped: an open library should not keep drawing frames.
+        TappableMascot(R.drawable.ic_puzzle_piece, Modifier.size(if (small) 32.dp else 40.dp), sway = false)
         Text(
             stringResource(R.string.app_name),
             style = if (small) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
@@ -439,14 +441,16 @@ private fun ContinueCard(item: ContinueItem, thumb: File, now: Long, width: Dp, 
     var menuOpen by remember { mutableStateOf(false) }
     val time = relativeTime(item.puzzle.updatedAt, now)
     val a11y = stringResource(R.string.library_continue_a11y, item.puzzle.placedCount, item.puzzle.pieceCount, time)
+    val interaction = remember { MutableInteractionSource() }
     Box {
     Card(
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = Modifier
             .width(width)
+            .squish(interaction)
             .semantics(mergeDescendants = true) { contentDescription = a11y }
-            .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true }),
+            .combinedClickable(interaction, LocalIndication.current, onClick = onClick, onLongClick = { menuOpen = true }),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
             ThumbImage(thumb, Modifier.fillMaxSize())
@@ -502,15 +506,21 @@ private fun PhotoTile(
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val a11y = stringResource(if (photo.favorite) R.string.library_photo_favorite_a11y else R.string.library_photo_a11y)
+    val interaction = remember { MutableInteractionSource() }
+    // Out here, not beside the heart: it must see the change that makes the heart appear.
+    val heartPop = Modifier.popOnChange(photo.favorite)
     Box {
         Card(
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .squish(interaction)
                 .aspectRatio(4f / 3f)
                 .clip(RoundedCornerShape(16.dp))
                 .combinedClickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
                     onClick = onClick,
                     onLongClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -532,7 +542,7 @@ private fun PhotoTile(
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
-                        Icon(painterResource(R.drawable.ic_trophy), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
+                        Icon(iconPainter(R.drawable.ic_trophy), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             stringResource(R.string.library_best, formatElapsed(bestMs)),
@@ -547,12 +557,13 @@ private fun PhotoTile(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
+                            .then(heartPop)
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_favorite),
+                            iconPainter(R.drawable.ic_favorite),
                             contentDescription = null,
                             tint = Color.Unspecified,
                             modifier = Modifier.size(22.dp),
@@ -585,7 +596,7 @@ private fun PhotoTile(
 private fun MenuRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(text, fontSize = 18.sp) },
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp)) },
+        leadingIcon = { Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp)) },
         onClick = onClick,
         modifier = Modifier.heightIn(min = 56.dp),
     )
@@ -612,10 +623,10 @@ private fun EmptyLibrary(onAdd: () -> Unit, importing: Boolean, modifier: Modifi
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = if (short) 20.dp else 32.dp),
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_empty_library),
+                    iconPainter(R.drawable.ic_empty_library),
                     contentDescription = stringResource(R.string.cd_empty_library),
                     tint = Color.Unspecified,
-                    modifier = Modifier.size(if (short) 64.dp else 112.dp),
+                    modifier = Modifier.size(if (short) 64.dp else 112.dp).idleBob(),
                 )
                 Text(
                     stringResource(R.string.library_empty_title),
@@ -632,7 +643,7 @@ private fun EmptyLibrary(onAdd: () -> Unit, importing: Boolean, modifier: Modifi
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 } else {
                     Button(onClick = onAdd, modifier = Modifier.heightIn(min = 64.dp)) {
-                        Icon(painterResource(R.drawable.ic_add_photo), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
+                        Icon(iconPainter(R.drawable.ic_add_photo), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(stringResource(R.string.library_add_photo), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
@@ -664,18 +675,20 @@ private fun AddPhotoDialog(onDismiss: () -> Unit, onGallery: () -> Unit, onCamer
 
 @Composable
 private fun SourceTile(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .size(width = 140.dp, height = 132.dp)
+            .squish(interaction)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = onClick)
+            .clickable(interaction, LocalIndication.current, onClick = onClick)
             .padding(16.dp),
     ) {
         Spacer(Modifier.weight(1f))
-        Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(56.dp))
+        Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(56.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
     }

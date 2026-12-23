@@ -76,6 +76,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.math.max
+import com.family.puzzlepop.ui.LocalIconStyle
+import com.family.puzzlepop.ui.styledIcon
 
 private const val TABLE_COLOR = 0xFFE6E2DC.toInt()
 private const val BOARD_COLOR = 0xFFF4F1EC.toInt()
@@ -264,12 +266,14 @@ fun PuzzleCanvas(
     val floatingPrev = remember(n) { BooleanArray(n) }
     // Pieces of the hinted group: drawn live by the hint overlay instead of the resting layer.
     val hintHide = remember(n) { BooleanArray(n) }
-    val turnIcon = remember { ContextCompat.getDrawable(context, R.drawable.ic_turn)?.mutate() }
+    val turnRes = styledIcon(R.drawable.ic_turn, LocalIconStyle.current)
+    val turnIcon = remember(turnRes) { ContextCompat.getDrawable(context, turnRes)?.mutate() }
     val lifts = remember(n) { ArrayList<Lift>() }
     val liftOf = remember(n) { arrayOfNulls<Lift>(n) }
     val cellMin = minOf(layout.cellWidth, layout.cellHeight)
     val masks = remember(rendered) { PieceMasks(bitmaps, rendered.scale, cellMin) }
     val drags = remember { DragSlots() }
+    val bursts = remember { Bursts(scope) }
     // Pointers that went down on a tray piece and haven't moved yet: grabX/grabY hold the down position (screen).
     val pendingTray = remember { DragSlots() }
     val trayList = remember(n) { TrayList(n) }
@@ -464,9 +468,12 @@ fun PuzzleCanvas(
                 r = maxOf(r, game.x(m) + boundsW[m]); b = maxOf(b, game.y(m) + boundsH[m])
             }
             lf.lock((l + r) / 2, (t + b) / 2)
+            bursts.lock((l + r) / 2, (t + b) / 2, kid)
         } else {
             lf.drop()
         }
+        // A join puffs at the dropped piece, next to the new seam.
+        if (result == DropResult.JOINED) bursts.join(game.x(p) + boundsW[p] / 2, game.y(p) + boundsH[p] / 2)
         // A quick tap can release a lift before it ever animated: the piece then goes back to the resting
         // layer here, and onDrop doesn't re-record it, so do it now.
         if (refreshFloating()) vm.boardTick.intValue++
@@ -1494,6 +1501,7 @@ fun PuzzleCanvas(
                 if (saved) nc.restore()
             } }
         }
+        BurstLayer(bursts) { view.camera }
     }
     // The tray's buttons sit over the canvas as siblings, so their taps never reach the gesture handler.
     val tl = view.tray

@@ -10,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -95,6 +94,19 @@ import com.family.puzzlepop.kid.rememberKidTimeViewModel
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TransformOrigin
+import com.family.puzzlepop.ui.PopIns
+import com.family.puzzlepop.ui.popIn
+import com.family.puzzlepop.ui.popOnChange
+import com.family.puzzlepop.ui.squish
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlinx.coroutines.launch
+import com.family.puzzlepop.ui.iconPainter
 
 /** @param kid kid mode: big simple toolbar (Peek, My pictures), toddler snapping, no tray, Back does nothing. */
 @Composable
@@ -217,6 +229,9 @@ fun PlayScreen(
                     free = !kid,
                 )
             }
+            if (kid && rendered != null && !ui.complete) {
+                MilestoneCheer(ui.placed, ui.total, Modifier.align(Alignment.BottomCenter))
+            }
             if (ui.complete && rendered != null) {
                 if (ui.celebrate) {
                     if (ui.bigParty) Celebration(Modifier.fillMaxSize()) else Confetti(Modifier.fillMaxSize())
@@ -284,11 +299,13 @@ private fun PlayToolbar(
         ) {
             if (kid) {
                 // Kid mode: a big friendly "My pictures" (no gate) and Peek; nothing else to tap.
-                FilledTonalButton(onClick = onHome, modifier = Modifier.heightIn(min = if (short) 52.dp else 72.dp)) {
+                val press = remember { MutableInteractionSource() }
+                FilledTonalButton(onClick = onHome, interactionSource = press, modifier = Modifier.squish(press).heightIn(min = if (short) 52.dp else 72.dp)) {
                     IconLabel(R.drawable.ic_gallery, stringResource(R.string.kid_my_pictures), if (short) 20.sp else 24.sp)
                 }
             } else {
-                FilledTonalButton(onClick = onHome, modifier = Modifier.heightIn(min = barButton).then(iconOnlyWidth()), contentPadding = toolbarPadding()) {
+                val press = remember { MutableInteractionSource() }
+                FilledTonalButton(onClick = onHome, interactionSource = press, modifier = Modifier.squish(press).heightIn(min = barButton).then(iconOnlyWidth()), contentPadding = toolbarPadding()) {
                     IconLabel(R.drawable.ic_home, stringResource(R.string.play_home), 18.sp)
                 }
             }
@@ -316,19 +333,40 @@ private fun PlayToolbar(
             if (ready && timerShown) ToolbarTimer(elapsedNow, timerRunning)
             Spacer(Modifier.weight(1f))
             if (ready && hintShown) {
-                FilledTonalButton(onClick = onHint, modifier = Modifier.heightIn(min = barButton).then(iconOnlyWidth()), contentPadding = toolbarPadding()) {
-                    IconLabel(R.drawable.ic_hint, stringResource(R.string.play_hint), 18.sp)
+                val press = remember { MutableInteractionSource() }
+                val wiggle = remember { Animatable(0f) } // 1 -> 0 after a tap
+                val scope = rememberCoroutineScope()
+                FilledTonalButton(
+                    onClick = {
+                        onHint()
+                        scope.launch {
+                            wiggle.snapTo(1f)
+                            wiggle.animateTo(0f, tween(600, easing = LinearEasing))
+                        }
+                    },
+                    interactionSource = press,
+                    modifier = Modifier.squish(press).heightIn(min = barButton).then(iconOnlyWidth()),
+                    contentPadding = toolbarPadding(),
+                ) {
+                    IconLabel(
+                        R.drawable.ic_hint, stringResource(R.string.play_hint), 18.sp,
+                        Modifier.graphicsLayer { rotationZ = 25f * wiggle.value * sin(wiggle.value * 4 * PI.toFloat()) },
+                    )
                 }
             }
             if (ready && boxButtonShown) {
                 // The icon shows what is now: a closed box (picture hidden) or its lid propped up (showing).
                 val cd = stringResource(if (boxShown) R.string.cd_box_hide else R.string.cd_box_show)
+                val press = remember { MutableInteractionSource() }
+                val boxIcon = if (boxShown) R.drawable.ic_box_open else R.drawable.ic_box_closed
+                val pop = Modifier.popOnChange(boxIcon)
                 FilledTonalButton(
                     onClick = onBox,
-                    modifier = Modifier.heightIn(min = barButton).then(iconOnlyWidth()).semantics { contentDescription = cd },
+                    interactionSource = press,
+                    modifier = Modifier.squish(press).heightIn(min = barButton).then(iconOnlyWidth()).semantics { contentDescription = cd },
                     contentPadding = toolbarPadding(),
                 ) {
-                    IconLabel(if (boxShown) R.drawable.ic_box_open else R.drawable.ic_box_closed, stringResource(R.string.play_box), 18.sp)
+                    IconLabel(boxIcon, stringResource(R.string.play_box), 18.sp, pop)
                 }
             }
             if (ready && !peekHidden) PeekButton(onPeek, peeksLeft)
@@ -385,6 +423,7 @@ private fun PeekButton(onPeek: (Boolean) -> Unit, peeksLeft: Int?) {
         color = if (pressed) colors.secondary else colors.secondaryContainer,
         contentColor = if (pressed) colors.onSecondary else colors.onSecondaryContainer,
         modifier = Modifier
+            .squish(pressed)
             .heightIn(min = if (LocalShortToolbar.current) 44.dp else 56.dp)
             .widthIn(min = if (LocalIconOnlyToolbar.current) 56.dp else if (LocalCompactToolbar.current) 72.dp else if (LocalShortToolbar.current) 96.dp else 120.dp)
             .alpha(if (used && !pressed) 0.5f else 1f)
@@ -419,18 +458,19 @@ private fun PeekButton(onPeek: (Boolean) -> Unit, peeksLeft: Int?) {
                 peeksLeft != null -> stringResource(R.string.play_peek_left, peeksLeft)
                 else -> stringResource(R.string.play_peek)
             }
-            IconLabel(if (pressed) R.drawable.ic_peek else R.drawable.ic_peek_hidden, label, 18.sp)
+            val icon = if (pressed) R.drawable.ic_peek else R.drawable.ic_peek_hidden
+            IconLabel(icon, label, 18.sp, Modifier.popOnChange(icon))
         }
     }
 }
 
 @Composable
 private fun LoadingPuzzle(progress: Float) {
-    val wiggle by rememberInfiniteTransition(label = "loading").animateFloat(
-        initialValue = -12f,
-        targetValue = 12f,
-        animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
-        label = "wiggle",
+    val hop by rememberInfiniteTransition(label = "loading").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(800, easing = LinearEasing)),
+        label = "hop",
     )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -438,10 +478,18 @@ private fun LoadingPuzzle(progress: Float) {
         modifier = Modifier.fillMaxSize(),
     ) {
         Icon(
-            painterResource(R.drawable.ic_puzzle_piece),
+            iconPainter(R.drawable.ic_puzzle_piece),
             contentDescription = stringResource(R.string.cd_loading_puzzle),
             tint = Color.Unspecified,
-            modifier = Modifier.size(96.dp).graphicsLayer { rotationZ = wiggle },
+            modifier = Modifier.size(96.dp).graphicsLayer {
+                val height = sin(hop * PI.toFloat())
+                // Squashed flat where it lands, a little stretched in the air.
+                val squash = (1f - height / 0.3f).coerceAtLeast(0f)
+                transformOrigin = TransformOrigin(0.5f, 1f)
+                translationY = -48.dp.toPx() * height
+                scaleX = 1f + 0.2f * squash - 0.06f * height
+                scaleY = 1f - 0.2f * squash + 0.08f * height
+            },
         )
         Text(stringResource(R.string.play_loading), style = MaterialTheme.typography.headlineSmall)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(320.dp))
@@ -456,7 +504,7 @@ private fun MissingPuzzle(onHome: () -> Unit) {
         modifier = Modifier.fillMaxSize().padding(24.dp),
     ) {
         Icon(
-            painterResource(R.drawable.ic_peek_hidden),
+            iconPainter(R.drawable.ic_peek_hidden),
             contentDescription = stringResource(R.string.cd_puzzle_hiding),
             tint = Color.Unspecified,
             modifier = Modifier.size(96.dp),
@@ -530,10 +578,18 @@ private fun DoneCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                val shake = remember { Animatable(0f) }
+                LaunchedEffect(Unit) {
+                    delay(300) // once the card has arrived
+                    shake.animateTo(1f, tween(1200, easing = LinearEasing))
+                }
                 Image(
-                    painterResource(R.drawable.ic_celebrate),
+                    iconPainter(R.drawable.ic_celebrate),
                     contentDescription = stringResource(R.string.cd_celebrate),
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(56.dp).graphicsLayer {
+                        val t = shake.value
+                        rotationZ = 18f * (1f - t) * sin(t * 6 * PI.toFloat())
+                    },
                 )
                 Column {
                     Text(
@@ -558,8 +614,9 @@ private fun DoneCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (newBest) {
+                            val trophy = remember { PopIns() }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(painterResource(R.drawable.ic_trophy), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+                                Icon(iconPainter(R.drawable.ic_trophy), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.popIn(trophy, "trophy", 8).size(28.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.play_new_best),
@@ -576,19 +633,23 @@ private fun DoneCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = onPlayAgain, enabled = !creatingAgain, modifier = Modifier.heightIn(min = 64.dp)) {
+                val again = remember { MutableInteractionSource() }
+                val pictures = remember { MutableInteractionSource() }
+                val newPhoto = remember { MutableInteractionSource() }
+                val home = remember { MutableInteractionSource() }
+                Button(onClick = onPlayAgain, enabled = !creatingAgain, interactionSource = again, modifier = Modifier.squish(again).heightIn(min = 64.dp)) {
                     IconLabel(R.drawable.ic_play_again, stringResource(R.string.play_again), 20.sp)
                 }
                 if (kid) {
                     // Kid mode: only "again" and "My pictures"; no time, no new-photo step.
-                    FilledTonalButton(onClick = onHome, modifier = Modifier.heightIn(min = 72.dp)) {
+                    FilledTonalButton(onClick = onHome, interactionSource = pictures, modifier = Modifier.squish(pictures).heightIn(min = 72.dp)) {
                         IconLabel(R.drawable.ic_gallery, stringResource(R.string.kid_my_pictures), 24.sp)
                     }
                 } else {
-                    FilledTonalButton(onClick = onNewPhoto, modifier = Modifier.heightIn(min = 64.dp)) {
+                    FilledTonalButton(onClick = onNewPhoto, interactionSource = newPhoto, modifier = Modifier.squish(newPhoto).heightIn(min = 64.dp)) {
                         IconLabel(R.drawable.ic_new_photo, stringResource(R.string.play_new_photo), 20.sp)
                     }
-                    FilledTonalButton(onClick = onHome, modifier = Modifier.heightIn(min = 64.dp)) {
+                    FilledTonalButton(onClick = onHome, interactionSource = home, modifier = Modifier.squish(home).heightIn(min = 64.dp)) {
                         IconLabel(R.drawable.ic_home, stringResource(R.string.play_home), 20.sp)
                     }
                 }
@@ -599,24 +660,24 @@ private fun DoneCard(
 
 /** A button label: icon then text. The icon is decorative; the text already names the action. */
 @Composable
-private fun IconLabel(@DrawableRes icon: Int, text: String, fontSize: TextUnit) {
+private fun IconLabel(@DrawableRes icon: Int, text: String, fontSize: TextUnit, iconModifier: Modifier = Modifier) {
     if (LocalIconOnlyToolbar.current) {
         // No room for words: the label is still read out by screen readers.
-        Icon(painterResource(icon), contentDescription = text, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+        Icon(iconPainter(icon), contentDescription = text, tint = Color.Unspecified, modifier = iconModifier.size(28.dp))
     } else if (LocalCompactToolbar.current) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = iconModifier.size(26.dp))
             Text(text, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     } else if (LocalShortToolbar.current) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = iconModifier.size(22.dp))
             Spacer(Modifier.width(6.dp))
             Text(text, fontSize = minOf(fontSize.value, 15f).sp, maxLines = 1, softWrap = false)
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = iconModifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
             Text(text, fontSize = fontSize, maxLines = 1, softWrap = false)
         }

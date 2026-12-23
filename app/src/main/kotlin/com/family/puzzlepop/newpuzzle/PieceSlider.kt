@@ -55,7 +55,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -74,6 +73,9 @@ import com.family.puzzlepop.R
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import com.family.puzzlepop.ui.iconPainter
+import com.family.puzzlepop.ui.IconStyle
+import com.family.puzzlepop.ui.LocalIconStyle
 
 private val ThumbSize = 64.dp
 private val TrackHeight = 64.dp
@@ -102,7 +104,7 @@ internal fun PieceCountPicker(stepIndex: Int, onStepChange: (Int) -> Unit, piece
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_pieces), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
+            Icon(iconPainter(R.drawable.ic_pieces), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
             Column {
                 Text(
                     countText,
@@ -261,11 +263,12 @@ private fun PieceSlider(
                 }
             },
         )
-        // The thumb: the mascot's body with an even white "sticker" outline and a live face. The outline is the
+        // The thumb: the mascot's body with an even white "sticker" outline and (playful style) a live face. The outline is the
         // same body, at the same size, stamped a few dp out all round, so it hugs the shape exactly (a scaled-up
         // copy would sit off-centre, because the piece's tabs make it lopsided inside its viewport).
-        val body = painterResource(R.drawable.ic_puzzle_piece_body)
+        val body = iconPainter(R.drawable.ic_puzzle_piece_body)
         val white = remember { ColorFilter.tint(Color.White) }
+        val plain = LocalIconStyle.current == IconStyle.GROWN_UP // grown-up icons have no faces
         Spacer(
             Modifier
                 .offset { IntOffset((fraction.value * span).roundToInt(), ((heightPx - thumbPx) / 2).roundToInt()) }
@@ -282,7 +285,7 @@ private fun PieceSlider(
                             translate(dx * ring, dy * ring) { with(body) { draw(size, colorFilter = white) } }
                         }
                         with(body) { draw(size) }
-                        with(face) { draw(shock = fraction.value, blast = blast.value) }
+                        if (!plain) with(face) { draw(shock = fraction.value, blast = blast.value) }
                     }
                 },
         )
@@ -351,7 +354,7 @@ private fun EndButton(@DrawableRes icon: Int, label: String, tint: Tint, enabled
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
+        Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
     }
 }
 

@@ -223,6 +223,9 @@
     <string name="settings_celebration_big_note">Trumpets and fireworks</string>
     <string name="kid_shape_surprise">Surprise me</string>
     <string name="settings_language">Language</string>
+    <string name="settings_icons">Icons</string>
+    <string name="settings_icons_playful">Playful</string>
+    <string name="settings_icons_grown_up">Grown-up</string>
     <string name="settings_helper">Helper for kids</string>
     <string name="settings_helper_after">Help after</string>
     <string name="settings_seconds">%1$d s</string>

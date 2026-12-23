@@ -53,10 +53,25 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.family.puzzlepop.library.LibraryScreen
 import com.family.puzzlepop.play.PlayScreen
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.runtime.CompositionLocalProvider
+import com.family.puzzlepop.ui.LocalIdleMotion
+import com.family.puzzlepop.ui.IconStyle
+import com.family.puzzlepop.ui.LocalIconStyle
 
 private const val START_SETUP = 0
 private const val START_LIBRARY = 1
 private const val START_KID = 2
+
+/** The short fade and slight zoom between screens. */
+private const val SCREEN_MS = 280
+private const val SCREEN_ZOOM = 0.96f
+
+private fun iconStyleFor(grownUp: Boolean) = if (grownUp) IconStyle.GROWN_UP else IconStyle.PLAYFUL
 
 /**
  * Library -> (new-puzzle sheet, part of the library screen) -> Play. Home in Play pops back to the
@@ -81,9 +96,13 @@ fun AppNavHost() {
     // on (or "always open in kid mode") -> kid home; else the library. Saved across rotation, so it neither
     // flashes the library nor re-decides after the PIN is set or kid mode is left.
     var start by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Saved too, so rotation doesn't blank the screen while it is read again.
+    var iconStyle by rememberSaveable { mutableStateOf<IconStyle?>(null) }
     LaunchedEffect(Unit) {
         // Always run: keeps the safety mirror in step and restores a PIN lost to a corrupt settings file.
         val safety = settings.recoverSafety()
+        // Known before [start] is, so the first screen never flashes the other icons.
+        iconStyle = iconStyleFor(settings.grownUpIcons.first())
         if (start == null) {
             val container = (activity?.applicationContext as? PuzzlePopApp)?.container
             val hasPhotos = !safety.pinPresent && container?.photoRepository?.hasAnyPhoto() == true
@@ -120,6 +139,7 @@ fun AppNavHost() {
                 else -> START_LIBRARY
             }
         }
+        settings.grownUpIcons.collect { iconStyle = iconStyleFor(it) }
     }
     // After leaving kid mode (a grown-up check was passed): the library, or PIN setup when the PIN was lost.
     val leaveToLibrary: () -> Unit = {
@@ -171,7 +191,21 @@ fun AppNavHost() {
     val napState = remember { NapState(System.currentTimeMillis()) }
     val napCfg by settings.kidSettings.collectAsState(initial = KidSettings())
     Box(Modifier.fillMaxSize().napTouchTracker(napState)) {
-    NavHost(navController = nav, startDestination = startDestination) {
+    // Idle animations stop under a nap, break or done screen, so nothing keeps drawing frames down there.
+    val napping = inKidScreen && napState.napping
+    val covered = inKidScreen && (timeStatus is Status.OnBreak || timeStatus is Status.DoneForToday)
+    CompositionLocalProvider(
+        LocalIdleMotion provides (!napping && !covered),
+        LocalIconStyle provides (iconStyle ?: IconStyle.PLAYFUL),
+    ) {
+    NavHost(
+        navController = nav,
+        startDestination = startDestination,
+        enterTransition = { fadeIn(tween(SCREEN_MS)) + scaleIn(tween(SCREEN_MS), initialScale = SCREEN_ZOOM) },
+        exitTransition = { fadeOut(tween(SCREEN_MS)) },
+        popEnterTransition = { fadeIn(tween(SCREEN_MS)) },
+        popExitTransition = { fadeOut(tween(SCREEN_MS)) + scaleOut(tween(SCREEN_MS), targetScale = SCREEN_ZOOM) },
+    ) {
         composable<PinSetupRoute> {
             PinSetupScreen(onDone = {
                 nav.navigate(LibraryRoute) { popUpTo<PinSetupRoute> { inclusive = true } }
@@ -202,30 +236,38 @@ fun AppNavHost() {
             SpeedTestScreen(onDone = { nav.popBackStack<SpeedTestRoute>(inclusive = true) })
         }
         composable<KidHomeRoute> {
-            KidHomeScreen(
-                onOpenPuzzle = { id -> nav.navigate(PlayRoute(id, kid = true)) { launchSingleTop = true } },
-                onLeave = leaveToLibrary,
-            )
+            CompositionLocalProvider(LocalIconStyle provides IconStyle.PLAYFUL) {
+                KidHomeScreen(
+                    onOpenPuzzle = { id -> nav.navigate(PlayRoute(id, kid = true)) { launchSingleTop = true } },
+                    onLeave = leaveToLibrary,
+                )
+            }
         }
         composable<PlayRoute> { entry ->
             val route = entry.toRoute<PlayRoute>()
             val toLibrary = { nav.popBackStack<LibraryRoute>(inclusive = false); Unit }
             val toKidHome = { nav.popBackStack<KidHomeRoute>(inclusive = false); Unit }
-            PlayScreen(
-                puzzleId = route.puzzleId,
-                kid = route.kid,
-                onHome = if (route.kid) toKidHome else toLibrary,
-                onPlayAgain = { id ->
-                    // Replace this puzzle with the new one; Home from there still lands on the library (or kid home).
-                    nav.navigate(PlayRoute(id, route.kid)) {
-                        if (route.kid) popUpTo<KidHomeRoute>() else popUpTo<LibraryRoute>()
-                        launchSingleTop = true
-                    }
-                },
-                onNewPhoto = if (route.kid) toKidHome else toLibrary,
-            )
+            val icons = if (route.kid) IconStyle.PLAYFUL else LocalIconStyle.current
+            CompositionLocalProvider(LocalIconStyle provides icons) {
+                PlayScreen(
+                    puzzleId = route.puzzleId,
+                    kid = route.kid,
+                    onHome = if (route.kid) toKidHome else toLibrary,
+                    onPlayAgain = { id ->
+                        // Replace this puzzle with the new one; Home from there still lands on the library (or kid home).
+                        nav.navigate(PlayRoute(id, route.kid)) {
+                            if (route.kid) popUpTo<KidHomeRoute>() else popUpTo<LibraryRoute>()
+                            launchSingleTop = true
+                        }
+                    },
+                    onNewPhoto = if (route.kid) toKidHome else toLibrary,
+                )
+            }
         }
     }
+    }
+    // The break screen may move (not under a nap) and, being kid mode, is always playful.
+    CompositionLocalProvider(LocalIdleMotion provides !napping, LocalIconStyle provides IconStyle.PLAYFUL) {
     if (inKidScreen) {
         when (val st = timeStatus) {
             is Status.OnBreak -> BreakScreen(
@@ -238,6 +280,7 @@ fun AppNavHost() {
             Status.DoneForToday -> DoneForTodayScreen(onAddTime = timeVm::grownUpAddTime, onLeaveKidMode = leaveKidMode)
             else -> Unit
         }
+    }
     }
     // Last, so it covers (and swallows touches for) everything, break and done screens included.
     ScreenNapHost(

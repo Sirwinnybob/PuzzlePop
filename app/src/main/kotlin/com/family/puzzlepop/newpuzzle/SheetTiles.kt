@@ -37,11 +37,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.family.puzzlepop.ui.iconPainter
 
 /** One toy colour: [fill] for a lit tile, [deep] for its lip, outline and text on a light tint. */
 internal data class Tint(val fill: Color, val deep: Color)
@@ -169,7 +169,7 @@ internal fun SectionCard(
         if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (icon != null) {
-                    Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
+                    Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
                 }
                 Text(
                     title,
@@ -191,7 +191,7 @@ internal fun IconBadge(@DrawableRes icon: Int, size: Dp, iconSize: Dp, faded: Bo
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painterResource(icon),
+            iconPainter(icon),
             contentDescription = null,
             tint = Color.Unspecified,
             modifier = Modifier.size(iconSize).graphicsLayer { alpha = if (faded) 0.45f else 1f },

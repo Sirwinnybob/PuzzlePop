@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.family.puzzlepop.R
 import com.family.puzzlepop.kid.PlayTimeKeeper.Status
+import com.family.puzzlepop.ui.iconPainter
 
 /**
  * A small friendly badge for the play screen: a timer and the time left (Warning), or a gentle
@@ -54,7 +54,7 @@ fun CountdownBadge(status: Status, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_timer), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(36.dp))
+            Icon(iconPainter(R.drawable.ic_timer), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(36.dp))
             Text(text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = colorResource(R.color.icon_ink))
         }
     }

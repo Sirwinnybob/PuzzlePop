@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,6 +72,20 @@ import com.family.puzzlepop.R
 import com.family.puzzlepop.data.PhotoEntity
 import com.family.puzzlepop.library.ThumbImage
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import com.family.puzzlepop.ui.TappableMascot
+import com.family.puzzlepop.ui.popIn
+import com.family.puzzlepop.ui.rememberIdleSeconds
+import com.family.puzzlepop.ui.rememberPopIns
+import com.family.puzzlepop.ui.squish
+import kotlin.math.sin
+import kotlin.random.Random
+import com.family.puzzlepop.ui.iconPainter
 
 /** The cheerful palette for kid screens: (fill, border) pairs from res/values/icon_colors.xml. */
 @Composable
@@ -100,6 +113,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val popIns = rememberPopIns()
 
     BackHandler {} // she can't back out of kid mode
     EnsureKidModeOn()
@@ -114,6 +128,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(colorResource(R.color.icon_sky_light), colorResource(R.color.icon_sun_light)))),
     ) {
+        DriftingDots(palette, Modifier.fillMaxSize())
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
         LazyVerticalGrid(
@@ -134,7 +149,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.padding(end = 64.dp), // clear of the grown-up button
                 ) {
-                    Icon(painterResource(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (smallTitle) 44.dp else 72.dp))
+                    TappableMascot(R.drawable.ic_kid_mode, Modifier.size(if (smallTitle) 44.dp else 72.dp))
                     Text(
                         stringResource(R.string.app_name),
                         fontSize = if (smallTitle) 30.sp else 44.sp,
@@ -149,7 +164,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                     ) {
-                        Icon(painterResource(R.drawable.ic_empty_library), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(160.dp))
+                        Icon(iconPainter(R.drawable.ic_empty_library), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(160.dp))
                         Text(
                             stringResource(R.string.kid_home_empty),
                             fontSize = 26.sp,
@@ -175,7 +190,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
                                 a11y = stringResource(R.string.library_keep_playing),
                                 progress = item.puzzle.placedCount / item.puzzle.pieceCount.coerceAtLeast(1).toFloat(),
                                 onClick = { onOpenPuzzle(item.puzzle.id) },
-                                modifier = Modifier.width(if (short) 200.dp else 280.dp),
+                                modifier = Modifier.width(if (short) 200.dp else 280.dp).popIn(popIns, item.puzzle.id, index),
                             )
                         }
                     }
@@ -193,7 +208,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
                         edge = edge,
                         a11y = stringResource(R.string.kid_photo_a11y),
                         onClick = { pickedId = photo.id },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().popIn(popIns, photo.id, ui.inProgress.size + index),
                     )
                 }
             }
@@ -259,13 +274,15 @@ private fun KidTile(
     progress: Float? = null,
 ) {
     val shape = RoundedCornerShape(32.dp)
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
+            .squish(interaction)
             .aspectRatio(4f / 3f)
             .clip(shape)
             .background(fill)
             .border(BorderStroke(8.dp, edge), shape)
-            .clickable(onClick = onClick)
+            .clickable(interaction, LocalIndication.current, onClick = onClick)
             .semantics { contentDescription = a11y },
     ) {
         ThumbImage(thumb, Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)))
@@ -284,19 +301,20 @@ private fun KidTile(
 @Composable
 private fun SizePicker(photo: PhotoEntity, ui: KidHomeUi, thumb: java.io.File, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     val short = isShortLandscape() // a phone held sideways: shorter picture and buttons so all three fit
+    val popIns = rememberPopIns() // the picture, then each button, bounce in
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(shape = RoundedCornerShape(40.dp), color = colorResource(R.color.icon_white), modifier = Modifier.padding(if (short) 12.dp else 24.dp).widthIn(max = 640.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 14.dp else 24.dp), modifier = Modifier.padding(if (short) 18.dp else 28.dp)) {
                     ThumbImage(
                         thumb,
-                        Modifier.fillMaxWidth().height(if (short) 120.dp else 220.dp).clip(RoundedCornerShape(28.dp)),
+                        Modifier.popIn(popIns, "picture", 0).fillMaxWidth().height(if (short) 120.dp else 220.dp).clip(RoundedCornerShape(28.dp)),
                         contentScale = ContentScale.Fit,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.fillMaxWidth()) {
-                        SizeButton(R.drawable.ic_size_small, stringResource(R.string.kid_size_small), R.color.icon_coral_light, R.color.icon_coral, !ui.creating, { onPick(ui.small) }, Modifier.weight(1f))
-                        SizeButton(R.drawable.ic_size_medium, stringResource(R.string.kid_size_medium), R.color.icon_sun_light, R.color.icon_sun, !ui.creating, { onPick(ui.medium) }, Modifier.weight(1f))
-                        SizeButton(R.drawable.ic_size_big, stringResource(R.string.kid_size_big), R.color.icon_leaf_light, R.color.icon_leaf, !ui.creating, { onPick(ui.big) }, Modifier.weight(1f))
+                        SizeButton(R.drawable.ic_size_small, stringResource(R.string.kid_size_small), R.color.icon_coral_light, R.color.icon_coral, !ui.creating, { onPick(ui.small) }, Modifier.weight(1f).popIn(popIns, "small", 2))
+                        SizeButton(R.drawable.ic_size_medium, stringResource(R.string.kid_size_medium), R.color.icon_sun_light, R.color.icon_sun, !ui.creating, { onPick(ui.medium) }, Modifier.weight(1f).popIn(popIns, "medium", 4))
+                        SizeButton(R.drawable.ic_size_big, stringResource(R.string.kid_size_big), R.color.icon_leaf_light, R.color.icon_leaf, !ui.creating, { onPick(ui.big) }, Modifier.weight(1f).popIn(popIns, "big", 6))
                     }
                     if (ui.failed) {
                         Text(stringResource(R.string.kid_start_failed), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colorResource(R.color.icon_coral_dark))
@@ -320,16 +338,40 @@ private fun SizeButton(
 ) {
     val shape = RoundedCornerShape(32.dp)
     val short = isShortLandscape()
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
+            .squish(interaction)
             .height(if (short) 110.dp else 150.dp)
             .clip(shape)
             .background(colorResource(fill))
             .border(BorderStroke(6.dp, colorResource(edge)), shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(interaction, LocalIndication.current, enabled = enabled, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (short) 80.dp else 104.dp))
+        Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (short) 80.dp else 104.dp))
+    }
+}
+
+private const val DOTS = 18
+private const val DOT_ALPHA = 0.14f
+
+/** Soft puzzle-coloured bubbles drifting slowly up behind the tiles; one Canvas, moved only by its draw. */
+@Composable
+private fun DriftingDots(palette: List<Pair<Color, Color>>, modifier: Modifier) {
+    val seconds = rememberIdleSeconds()
+    // x, start height, size, rise speed and sway phase of each dot, all 0..1.
+    val dots = remember { Random(7).let { r -> Array(DOTS) { FloatArray(5) { r.nextFloat() } } } }
+    Canvas(modifier.graphicsLayer()) {
+        val t = seconds.floatValue
+        for (i in 0 until DOTS) {
+            val d = dots[i]
+            val radius = (14f + 34f * d[2]).dp.toPx()
+            val span = size.height + 2 * radius
+            val rise = (d[1] + t * (0.008f + 0.014f * d[3])) % 1f
+            val x = d[0] * size.width + 14.dp.toPx() * sin(t * 0.4f + d[4] * 6.28f)
+            drawCircle(palette[i % palette.size].second, radius, Offset(x, size.height + radius - rise * span), alpha = DOT_ALPHA)
+        }
     }
 }

@@ -59,7 +59,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.family.puzzlepop.ui.iconPainter
 
 private const val MAX_PIN = 6
 private val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
@@ -148,7 +148,7 @@ fun GrownUpButton(modifier: Modifier = Modifier, onHeld: (() -> Unit)? = null, o
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painterResource(R.drawable.ic_grownup),
+            iconPainter(R.drawable.ic_grownup),
             contentDescription = null,
             tint = Color.Unspecified,
             modifier = Modifier.size(24.dp).graphicsLayer { alpha = 0.75f },
@@ -379,7 +379,7 @@ internal fun PinPad(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val back = stringResource(R.string.pin_backspace_a11y)
             PadKey(onClick = onBackspace, plain = true, label = back) {
-                Icon(painterResource(R.drawable.ic_backspace), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
+                Icon(iconPainter(R.drawable.ic_backspace), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(32.dp))
             }
             PadKey(onClick = { onDigit('0') }) { Text("0", fontSize = 28.sp, fontWeight = FontWeight.Bold) }
             PadKey(onClick = onOk, enabled = okEnabled, plain = true) {

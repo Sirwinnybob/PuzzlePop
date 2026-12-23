@@ -14,8 +14,10 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.sin
 import kotlin.random.Random
+import androidx.compose.ui.graphics.Path
+import com.family.puzzlepop.ui.drawStar
 
-private val CONFETTI_COLORS = arrayOf(
+internal val CONFETTI_COLORS = arrayOf(
     Color(0xFFFF5A5F), Color(0xFFFFB400), Color(0xFF00A699), Color(0xFF7B61FF),
     Color(0xFF3DA5FF), Color(0xFFFF7EB6), Color(0xFF8BD346),
 )
@@ -29,6 +31,7 @@ fun Confetti(modifier: Modifier = Modifier, durationMs: Long = 3000, count: Int 
     val density = LocalDensity.current.density
     val p = remember(count) { Particles(count, Random(System.nanoTime())) }
     val elapsedNanos = remember { mutableLongStateOf(0L) }
+    val star = remember { Path() }
     LaunchedEffect(Unit) {
         var start = -1L
         while (true) {
@@ -54,12 +57,18 @@ fun Confetti(modifier: Modifier = Modifier, durationMs: Long = 3000, count: Int 
             val y = -p.startY[i] * h + p.vy[i] * t * density
             if (y > h + pieceH || y < -pieceH * 2) continue
             rotate(p.spin[i] * t + p.phase[i] * 57f, Offset(x, y)) {
-                drawRect(
-                    color = CONFETTI_COLORS[p.color[i]],
-                    topLeft = Offset(x - pieceW / 2, y - pieceH / 2),
-                    size = Size(pieceW, pieceH * (0.5f + 0.5f * sin(t * p.wobble[i] * 2f + p.phase[i]))),
-                    alpha = alpha,
-                )
+                val color = CONFETTI_COLORS[p.color[i]]
+                // A mix of strips, dots and stars.
+                when (i % 3) {
+                    0 -> drawCircle(color, pieceW * 0.55f, Offset(x, y), alpha = alpha)
+                    1 -> drawStar(star, Offset(x, y), pieceW * 0.9f, color, alpha)
+                    else -> drawRect(
+                        color = color,
+                        topLeft = Offset(x - pieceW / 2, y - pieceH / 2),
+                        size = Size(pieceW, pieceH * (0.5f + 0.5f * sin(t * p.wobble[i] * 2f + p.phase[i]))),
+                        alpha = alpha,
+                    )
+                }
             }
         }
     }

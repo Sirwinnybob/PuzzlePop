@@ -5,11 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.StateFlow
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +47,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.family.puzzlepop.R
 import com.family.puzzlepop.play.formatElapsed
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import com.family.puzzlepop.ui.drawStar
+import com.family.puzzlepop.ui.idleBob
+import com.family.puzzlepop.ui.rememberIdleSeconds
+import kotlin.math.sin
+import kotlin.random.Random
+import com.family.puzzlepop.ui.iconPainter
 
 /** A countdown shown to a child: whole seconds, rounded up, as m:ss. */
 internal fun formatCountdown(ms: Long): String = formatElapsed(((ms.coerceAtLeast(0) + 999) / 1000) * 1000)
@@ -91,12 +96,7 @@ internal fun TimeScreenFrame(
     onLeaveKidMode: () -> Unit,
 ) {
     BackHandler {}
-    val bob by rememberInfiniteTransition(label = "moon").animateFloat(
-        initialValue = -8f,
-        targetValue = 8f,
-        animationSpec = infiniteRepeatable(tween(2600), RepeatMode.Reverse),
-        label = "bob",
-    )
+    val seconds = rememberIdleSeconds()
     Box(
         Modifier
             .fillMaxSize()
@@ -104,6 +104,7 @@ internal fun TimeScreenFrame(
             // Being a pointer-input node on top is enough: nothing underneath receives touches.
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
     ) {
+        TwinklingStars({ seconds.floatValue }, Modifier.fillMaxSize())
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -114,10 +115,10 @@ internal fun TimeScreenFrame(
                 .padding(horizontal = 48.dp, vertical = 24.dp),
         ) {
             Icon(
-                painterResource(R.drawable.ic_moon),
+                iconPainter(R.drawable.ic_moon),
                 contentDescription = null,
                 tint = Color.Unspecified,
-                modifier = Modifier.size(240.dp).graphicsLayer { translationY = bob },
+                modifier = Modifier.size(240.dp).idleBob(periodSeconds = 5.2f).sleepyZs { seconds.floatValue },
             )
             Text(
                 title,
@@ -155,6 +156,45 @@ internal fun TimeScreenFrame(
     }
 }
 
+private const val STARS = 14
+private const val ZS = 3
+private const val Z_LIFE_S = 6f
+
+/** A few soft stars that slowly brighten and dim. */
+@Composable
+private fun TwinklingStars(seconds: () -> Float, modifier: Modifier) {
+    // x, y, size and twinkle phase of each star, all 0..1.
+    val stars = remember { Random(3).let { r -> Array(STARS) { FloatArray(4) { r.nextFloat() } } } }
+    val path = remember { Path() }
+    Canvas(modifier.graphicsLayer()) {
+        val t = seconds()
+        for (s in stars) {
+            val glow = 0.5f + 0.5f * sin(t * 0.9f + s[3] * 6.28f)
+            drawStar(path, Offset(s[0] * size.width, s[1] * size.height), (6f + 8f * s[2]).dp.toPx(), Color.White, 0.25f + 0.45f * glow)
+        }
+    }
+}
+
+/** Small "z"s drifting up and away from the sleeping moon. */
+@Composable
+private fun Modifier.sleepyZs(seconds: () -> Float): Modifier {
+    val color = colorResource(R.color.icon_grape_dark)
+    return drawWithContent {
+        drawContent()
+        for (k in 0 until ZS) {
+            val age = (seconds() / Z_LIFE_S + k.toFloat() / ZS) % 1f
+            val side = size.width * (0.05f + 0.06f * age)
+            val x = size.width * (0.72f + 0.25f * age) + 6.dp.toPx() * sin(age * 9f)
+            val y = size.height * (0.3f - 0.3f * age)
+            val alpha = 0.35f * sin(age * 3.14f)
+            val w = 3.dp.toPx()
+            drawLine(color, Offset(x, y), Offset(x + side, y), w, StrokeCap.Round, alpha = alpha)
+            drawLine(color, Offset(x + side, y), Offset(x, y + side), w, StrokeCap.Round, alpha = alpha)
+            drawLine(color, Offset(x, y + side), Offset(x + side, y + side), w, StrokeCap.Round, alpha = alpha)
+        }
+    }
+}
+
 /** What a grown-up can do after unlocking on the break / done screens. */
 @Composable
 private fun GrownUpOptionsDialog(
@@ -185,7 +225,7 @@ private fun GrownUpOptionsDialog(
 private fun OptionButton(@DrawableRes icon: Int, text: String, onClick: () -> Unit, primary: Boolean = false) {
     val content: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(12.dp))
             Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }

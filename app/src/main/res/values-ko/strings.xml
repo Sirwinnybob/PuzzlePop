@@ -226,6 +226,9 @@
     <string name="settings_celebration_big_note">트럼펫과 불꽃놀이</string>
     <string name="kid_shape_surprise">깜짝 선택</string>
     <string name="settings_language">언어</string>
+    <string name="settings_icons">아이콘</string>
+    <string name="settings_icons_playful">귀여운 모양</string>
+    <string name="settings_icons_grown_up">어른용</string>
     <string name="settings_helper">아이 도우미</string>
     <string name="settings_helper_after">도움 시작 시간</string>
     <string name="settings_seconds">%1$d초</string>
