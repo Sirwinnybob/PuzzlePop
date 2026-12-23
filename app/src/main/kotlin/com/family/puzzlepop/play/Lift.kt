@@ -14,6 +14,8 @@ private const val GLOW_NANOS = 400_000_000L
 private const val PRESS_AMOUNT = 0.03f
 /** Drop dip: scale reaches 1 - 0.06 * 0.33 = ~0.98 at the bottom of the spring. */
 private const val DROP_UNDERSHOOT = 0.33f
+/** Bigger groups lock without a glow (and are never hidden for a hint). */
+internal const val GLOW_MAX_PIECES = 40
 private const val IDLE = Long.MIN_VALUE
 /** Tap-to-rotate: the drawn group catches up with the engine's new angle over this long. */
 private const val ROTATE_NANOS = 150_000_000L
@@ -26,6 +28,9 @@ private const val ROTATE_NANOS = 150_000_000L
  * falls back into the cached resting layer.
  */
 internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
+    /** How long a lock is shown: without a glow it ends with the press-in. */
+    private val lockNanos = if (members.size <= GLOW_MAX_PIECES) GLOW_NANOS else PRESS_NANOS
+
     /** Reference piece and the finger point on it (world offset from its top-left): the scale centre while held. */
     var ref = ref
         private set
@@ -164,7 +169,7 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
         glow = 0f
         if (lockT0 != IDLE) {
             val t = now - lockT0
-            if (t >= GLOW_NANOS) {
+            if (t >= lockNanos) {
                 lockT0 = IDLE
             } else {
                 if (t < PRESS_NANOS) press = 1f - PRESS_AMOUNT * strength * sin(PI.toFloat() * t / PRESS_NANOS)

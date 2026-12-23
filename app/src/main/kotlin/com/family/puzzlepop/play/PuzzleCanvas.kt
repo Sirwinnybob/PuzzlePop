@@ -438,8 +438,9 @@ internal fun PuzzleCanvas(
     /**
      * The lift state for the group holding [p], created if needed and lifted. Reuses a lift that is still
      * settling from a drop; merges lifts when the group has changed since (a join), carrying the highest value.
+     * A piece [fromTray] was never among the resting ones, so they need no re-draw.
      */
-    fun liftGroup(p: Int, grabX: Float, grabY: Float) {
+    fun liftGroup(p: Int, grabX: Float, grabY: Float, fromTray: Boolean = false) {
         if (game.isInTray(p)) return // never lift a tray piece onto the table layers
         val gm = game.groupMembers(p)
         val existing = liftOf[p]
@@ -463,7 +464,7 @@ internal fun PuzzleCanvas(
             lifts += lf
             for (m in lf.members) liftOf[m] = lf
         }
-        if (refreshFloating()) vm.boardTick.intValue++
+        if (refreshFloating() && !fromTray) vm.boardTick.intValue++
         ensureLiftAnim()
     }
 
@@ -699,7 +700,7 @@ internal fun PuzzleCanvas(
                 if (view.restIsStale()) view.rebase()
                 if (f >= 1f) break
             }
-            view.rebase()
+            view.rebaseIfNeeded()
         }
     }
 
@@ -1000,7 +1001,7 @@ internal fun PuzzleCanvas(
                     drags.add(pointerId, p, world.x - x, world.y - y)
                     traced("onDragStart") {
                         vm.onDragStart(p)
-                        liftGroup(p, drags.grabX[drags.size - 1], drags.grabY[drags.size - 1])
+                        liftGroup(p, drags.grabX[drags.size - 1], drags.grabY[drags.size - 1], fromTray = true)
                     }
                 }
 
@@ -1355,7 +1356,8 @@ internal fun PuzzleCanvas(
                     if (router.cameraPointerCount == 0) {
                         panning = false
                         slopPointer = -1L
-                        view.rebaseIfNeeded() // camera gesture over: re-draw only if zoomed or out of cover
+                        // Camera gesture over: re-draw only if zoomed or out of cover. A camera animation sees to itself.
+                        if (view.cameraAnim?.isActive != true) view.rebaseIfNeeded()
                     }
                     for (i in changes.indices) changes[i].consume()
                 }
@@ -1821,7 +1823,6 @@ private fun maskRect(
     }
 }
 
-private const val GLOW_MAX_PIECES = 40
 private const val TAP_TURN_DEG = 90f
 /** Two twisting fingers closer than this (dp) don't turn the group. */
 private const val TWIST_MIN_GAP_DP = 24f

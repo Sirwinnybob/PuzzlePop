@@ -51,7 +51,8 @@ internal fun renderScale(layout: PuzzleLayout, maxBytes: Long): Float {
 
 /**
  * Renders every piece of [layout] out of [photo]. The photo is stretched to the layout's image size
- * (normally identical). [onProgress] is called with 0..1 roughly every 5%, from worker threads.
+ * (normally identical). An immutable photo that already has the right size becomes the ghost itself, so recycle
+ * [photo] afterwards only if it isn't ([RenderedPuzzle.ghost]). [onProgress] is called with 0..1 roughly every 5%, from worker threads.
  */
 suspend fun renderPuzzle(
     photo: Bitmap,
@@ -62,6 +63,7 @@ suspend fun renderPuzzle(
     val scale = renderScale(layout, maxBytes)
     val total = layout.pieces.size
     val workers = Runtime.getRuntime().availableProcessors().coerceIn(1, 6)
+    val next = AtomicInteger(0) // the workers share one queue: a slow core then simply draws fewer pieces
     val done = AtomicInteger(0)
     val lastStep = AtomicInteger(0)
     val results = arrayOfNulls<Bitmap>(total)
@@ -71,11 +73,12 @@ suspend fun renderPuzzle(
     val imgW = layout.spec.imageWidth.toFloat()
     val imgH = layout.spec.imageHeight.toFloat()
 
-    val jobs = (0 until workers).map { w ->
+    val jobs = (0 until workers).map {
         async(Dispatchers.Default) {
             val ctx = PieceDrawer(photo, imgW, imgH, scale, min(layout.cellWidth, layout.cellHeight))
-            var i = w
-            while (i < total) {
+            while (true) {
+                val i = next.getAndIncrement()
+                if (i >= total) break
                 ensureActive()
                 val bmp = ctx.draw(layout.pieces[i])
                 val t0 = System.nanoTime()
@@ -92,15 +95,14 @@ suspend fun renderPuzzle(
                     }
                     prev = lastStep.get()
                 }
-                i += workers
             }
         }
     }
     val ghostJob = async(Dispatchers.Default) {
         val gw = max(1, ceil(imgW * scale).toInt())
         val gh = max(1, ceil(imgH * scale).toInt())
-        // Always a fresh bitmap, so the caller can recycle [photo] afterwards.
-        Bitmap.createScaledBitmap(photo, gw, gh, true).let { if (it === photo) photo.copy(Bitmap.Config.ARGB_8888, false) else it.frozen() }
+        // [photo] itself if nothing needs changing: a copy would be another 50 MB. Never recycles a mutable [photo].
+        Bitmap.createScaledBitmap(photo, gw, gh, true).let { if (it === photo && it.isMutable) it.copy(Bitmap.Config.ARGB_8888, false) else it.frozen() }
     }
     jobs.awaitAll()
     val ghost = ghostJob.await()

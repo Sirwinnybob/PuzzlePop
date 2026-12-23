@@ -411,6 +411,7 @@ class PlayViewModel(
         val game: PuzzleGame
         val rendered: RenderedPuzzle
         var renderMs = 0L
+        var kept = false // the photo lives on as the ghost
         try {
             layout = withContext(Dispatchers.Default) { PuzzleGenerator.generate(save.spec) }
             game = PuzzleGame(layout, save.state)
@@ -420,9 +421,10 @@ class PlayViewModel(
             rendered = renderPuzzle(bitmap, layout) { p ->
                 _ui.update { s -> s.copy(loading = max(s.loading ?: 0f, 0.1f + 0.9f * p)) }
             }
+            kept = rendered.ghost.asAndroidBitmap() === bitmap
             renderMs = SystemClock.uptimeMillis() - t0
         } finally {
-            bitmap.recycle()
+            if (!kept) bitmap.recycle()
         }
         // Mipmaps keep zoomed-out pieces from shimmering (the GPU builds them once on upload).
         for (piece in rendered.pieces) piece.asAndroidBitmap().setHasMipMap(true)
@@ -482,11 +484,11 @@ class PlayViewModel(
         Log.i(TAG, "loaded $puzzleId: ${layout.pieces.size} pieces, render scale ${rendered.scale}, render ${renderMs} ms (colour sampling ${rendered.colorMillis} ms of worker time)")
     }
 
+    /** A finger took the piece's group. Lifting it on screen re-draws the resting pieces if they changed. */
     fun onDragStart(pieceId: Int) {
         val g = gameRef ?: return
         if (g.isInTray(pieceId)) return
         g.bringToFront(pieceId)
-        boardTick.intValue++
         moveTick.intValue++
     }
 
