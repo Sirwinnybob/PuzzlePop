@@ -81,6 +81,8 @@ class SettingsRepository(context: Context) {
         val pinningGuideSeen = booleanPreferencesKey("pinning_guide_seen")
         val bigCelebration = booleanPreferencesKey("big_celebration")
         val grownUpIcons = booleanPreferencesKey("grown_up_icons")
+        val soundsOn = booleanPreferencesKey("sounds_on")
+        val vibrationOn = booleanPreferencesKey("vibration_on")
     }
 
     val kidSettings: Flow<KidSettings> = store.data.map { readSettings(it) }
@@ -246,6 +248,18 @@ class SettingsRepository(context: Context) {
     val grownUpIcons: Flow<Boolean> = store.data.map { it[K.grownUpIcons] ?: false }
     suspend fun setGrownUpIcons(v: Boolean) {
         store.edit { it[K.grownUpIcons] = v }
+    }
+
+    /** Every sound the app makes. */
+    val soundsOn: Flow<Boolean> = store.data.map { it[K.soundsOn] ?: true }
+    suspend fun setSoundsOn(v: Boolean) {
+        store.edit { it[K.soundsOn] = v }
+    }
+
+    /** The small buzz when a piece locks or joins. */
+    val vibrationOn: Flow<Boolean> = store.data.map { it[K.vibrationOn] ?: true }
+    suspend fun setVibrationOn(v: Boolean) {
+        store.edit { it[K.vibrationOn] = v }
     }
 
     val trayCollapsed: Flow<Boolean> = store.data.map { it[K.trayCollapsed] ?: false }
