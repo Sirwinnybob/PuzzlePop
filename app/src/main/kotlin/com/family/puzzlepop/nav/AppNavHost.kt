@@ -188,17 +188,18 @@ fun AppNavHost() {
             )
         }
         composable<GrownUpSettingsRoute> {
+            // Popping by route: a second tap on Done while the screen fades out must not pop the one below too.
             GrownUpSettingsScreen(
-                onDone = { nav.popBackStack() },
+                onDone = { nav.popBackStack<GrownUpSettingsRoute>(inclusive = true) },
                 onSpeedTest = { nav.navigate(SpeedTestRoute) { launchSingleTop = true } },
                 onAbout = { nav.navigate(AboutRoute) { launchSingleTop = true } },
             )
         }
         composable<AboutRoute> {
-            AboutScreen(onDone = { nav.popBackStack() })
+            AboutScreen(onDone = { nav.popBackStack<AboutRoute>(inclusive = true) })
         }
         composable<SpeedTestRoute> {
-            SpeedTestScreen(onDone = { nav.popBackStack() })
+            SpeedTestScreen(onDone = { nav.popBackStack<SpeedTestRoute>(inclusive = true) })
         }
         composable<KidHomeRoute> {
             KidHomeScreen(

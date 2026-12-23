@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -66,7 +67,9 @@ class KidTimeViewModel(private val settings: SettingsRepository) : ViewModel() {
             val persisted = settings.usage.first()
             lastSaved = persisted
             launch {
-                combine(settings.kidSettings, fastFlow) { s, f -> s to f }.collect { (s, f) ->
+                // Only real changes: the settings file also holds the usage, so every save of it re-emits the same
+                // settings, and a new keeper forgets how much of the "finish your puzzle" time is already used.
+                combine(settings.kidSettings, fastFlow) { s, f -> s to f }.distinctUntilChanged().collect { (s, f) ->
                     val old = keeper
                     val fastChanged = !first && f != fast
                     fast = f

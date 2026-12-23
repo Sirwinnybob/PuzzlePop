@@ -1381,7 +1381,7 @@ fun PuzzleCanvas(
             drawIntoCanvas { c ->
                 traced("Hint.draw") {
                     drawHint(
-                        c.nativeCanvas, cam, hint, t, fade, density, game, paints, masks, bitmaps, drawW, drawH,
+                        c.nativeCanvas, cam, hint, vm.hintTurnDeg(hint.pieceId), t, fade, density, game, paints, masks, bitmaps, drawW, drawH,
                         boundsW, boundsH, rect, turnIcon,
                     )
                 }
@@ -1576,7 +1576,7 @@ private fun panToShow(
 
 /** The helper highlight. Allocation-free: shared paints and rect, only primitives per frame. */
 private fun drawHint(
-    nc: android.graphics.Canvas, cam: Camera, hint: HintTarget, t: Float, fade: Float, density: Float,
+    nc: android.graphics.Canvas, cam: Camera, hint: HintTarget, needsTurnDeg: Float, t: Float, fade: Float, density: Float,
     game: PuzzleGame, paints: Paints, masks: PieceMasks, bitmaps: Array<Bitmap>, drawW: FloatArray, drawH: FloatArray,
     boundsW: FloatArray, boundsH: FloatArray, rect: RectF, turnIcon: android.graphics.drawable.Drawable?,
 ) {
@@ -1657,7 +1657,7 @@ private fun drawHint(
     nc.restore()
 
     // The turn arrow, in screen space just above the piece (grown-up rotation only).
-    if (hint.needsTurnDeg != 0f && turnIcon != null) {
+    if (needsTurnDeg != 0f && turnIcon != null) {
         val s = cam.toScreen(Offset(pcx, pcy))
         val size = 44f * density
         val bob = 3f * density * sin(phase)
@@ -1666,7 +1666,7 @@ private fun drawHint(
         paints.hintBadge.alpha = (255 * 0.9f * fade).toInt()
         nc.drawCircle(cx, cy, size * 0.62f, paints.hintBadge)
         nc.save()
-        if (hint.needsTurnDeg < 0f) nc.scale(-1f, 1f, cx, cy) // counter-clockwise: mirror the arrow
+        if (needsTurnDeg < 0f) nc.scale(-1f, 1f, cx, cy) // counter-clockwise: mirror the arrow
         turnIcon.setBounds((cx - size / 2).toInt(), (cy - size / 2).toInt(), (cx + size / 2).toInt(), (cy + size / 2).toInt())
         turnIcon.alpha = (255 * fade).toInt()
         turnIcon.draw(nc)

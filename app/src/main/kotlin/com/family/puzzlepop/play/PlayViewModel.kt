@@ -83,11 +83,8 @@ data class PlayUi(
     val newBest: Boolean = false,
 )
 
-/**
- * The piece the helper (or the Hint button) is showing. [needsTurnDeg] is the signed clockwise turn that
- * would stand it upright (0 when it is already upright, or turning is off).
- */
-data class HintTarget(val pieceId: Int, val needsTurnDeg: Float, val serial: Int = 0)
+/** The piece the helper (or the Hint button) is showing. */
+data class HintTarget(val pieceId: Int, val serial: Int = 0)
 
 class PlayViewModel(
     val puzzleId: String,
@@ -202,9 +199,7 @@ class PlayViewModel(
         // Grown-up mode may pan to a piece that is off screen (kid mode already judges visibility at the fitted view).
         if (id == null && !kid) id = HintPicker.pick(g, { true }, blocked)
         if (id == null) return false
-        val rotMode = _options.value.rotation
-        val turn = if (rotMode == RotationMode.OFF) 0f else turnToUpright(g.rotation(id), clockwiseOnly = rotMode == RotationMode.QUARTER)
-        val target = HintTarget(id, turn, ++hintSerial)
+        val target = HintTarget(id, ++hintSerial)
         _hint.value = target
         hintNow.value = target
         helperTimer.shown(SystemClock.uptimeMillis())
@@ -237,6 +232,16 @@ class PlayViewModel(
             }
         }
         return covered
+    }
+
+    /**
+     * The signed clockwise turn that would stand [pieceId] upright now (0 when it already is, or turning is off).
+     * Read every frame while a hint shows, so its turn arrow goes away once the piece has been turned.
+     */
+    fun hintTurnDeg(pieceId: Int): Float {
+        val g = gameRef ?: return 0f
+        val rotMode = _options.value.rotation
+        return if (rotMode == RotationMode.OFF) 0f else turnToUpright(g.rotation(pieceId), clockwiseOnly = rotMode == RotationMode.QUARTER)
     }
 
     /** Signed clockwise degrees (-180..180) that stand a piece turned [rot] upright; 0 within the lock tolerance. */
