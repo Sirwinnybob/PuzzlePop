@@ -1,6 +1,6 @@
 # PuzzlePop privacy policy
 
-_Last updated: 14 November 2026_
+_Last updated: 23 December 2026_
 
 PuzzlePop is a jigsaw puzzle app for Android that turns your own photos into
 puzzles. It's made to be safe to hand to a child, and it collects nothing.
@@ -17,6 +17,7 @@ PuzzlePop keeps these on your device, in its own private app storage:
 
 - **Photos you add.** When you pick a photo from your gallery or take one with
   the camera, the app saves its own copy so it can cut it into a puzzle.
+- **Drawings.** Everything drawn in kid mode, saved as it was drawn.
 - **Puzzles and progress.** Saved puzzles, how far you got, and best times.
 - **Settings.** Kid-mode time limits, puzzle sizes, language and similar choices.
 - **The grown-up PIN.** Stored only as a salted hash, never as the PIN itself.
