@@ -20,6 +20,21 @@ class FinishSoundTimesTest {
         assertTrue(FANFARE_BIG_S.any { it == FinishShow.BIG.landAt })
     }
 
+    /** The trumpets press the real valves of what is heard: a B flat trumpet reads two half steps above it. */
+    @Test
+    fun trumpetsPlayTheNotesHeard() {
+        val table = script.substringAfter("FANFARE = [").substringBefore("\n]")
+        val notes = Regex("""\(([\d.]+), ([\d.]+), \[([A-G]\d)(?:, ([A-G]\d))?""").findAll(table).toList()
+        assertEquals(notes.map { it.groupValues[1].toFloat() }, FANFARE_NOTES_S.toList())
+        assertEquals(notes.map { it.groupValues[2].toFloat() }, FANFARE_LENGTHS_S.toList())
+        val halfSteps = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11)
+        // Valve bits (1, 2, 4) for the written notes from G4 up to D6.
+        val fingers = listOf(0, 6, 3, 1, 2, 0, 3, 1, 2, 0, 1, 2, 0, 6, 3, 1, 2, 0, 3, 1)
+        fun valves(note: String) = fingers[(note[1] - '4') * 12 + halfSteps.getValue(note[0]) + 2 - 7]
+        assertEquals(notes.map { valves(it.groupValues[3]) }, VALVES[0].toList())
+        assertEquals(notes.map { valves(it.groupValues[4].ifEmpty { it.groupValues[3] }) }, VALVES[1].toList())
+    }
+
     @Test
     fun soundsFitInASoundPoolSample() {
         val raw = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "app/src/main/res/raw") }.first { it.isDirectory }

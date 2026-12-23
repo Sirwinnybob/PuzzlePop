@@ -101,6 +101,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.TransformOrigin
 import com.family.puzzlepop.ui.PopIns
+import com.family.puzzlepop.ui.LocalIconStyle
+import com.family.puzzlepop.ui.IconStyle
+import androidx.compose.material3.LocalContentColor
 import com.family.puzzlepop.ui.popIn
 import com.family.puzzlepop.ui.popOnChange
 import com.family.puzzlepop.ui.squish
@@ -648,7 +651,9 @@ private fun DoneCard(
                 val newPhoto = remember { MutableInteractionSource() }
                 val home = remember { MutableInteractionSource() }
                 Button(onClick = onPlayAgain, enabled = !creatingAgain, interactionSource = again, modifier = Modifier.squish(again).heightIn(min = 64.dp)) {
-                    IconLabel(R.drawable.ic_play_again, stringResource(R.string.play_again), 20.sp)
+                    // The flat arrow is one colour, which the filled button would swallow: it takes the text's colour.
+                    val tint = if (LocalIconStyle.current == IconStyle.GROWN_UP) LocalContentColor.current else Color.Unspecified
+                    IconLabel(R.drawable.ic_play_again, stringResource(R.string.play_again), 20.sp, tint = tint)
                 }
                 if (kid) {
                     // Kid mode: only "again" and "My pictures"; no time, no new-photo step.
@@ -670,24 +675,24 @@ private fun DoneCard(
 
 /** A button label: icon then text. The icon is decorative; the text already names the action. */
 @Composable
-private fun IconLabel(@DrawableRes icon: Int, text: String, fontSize: TextUnit, iconModifier: Modifier = Modifier) {
+private fun IconLabel(@DrawableRes icon: Int, text: String, fontSize: TextUnit, iconModifier: Modifier = Modifier, tint: Color = Color.Unspecified) {
     if (LocalIconOnlyToolbar.current) {
         // No room for words: the label is still read out by screen readers.
-        Icon(iconPainter(icon), contentDescription = text, tint = Color.Unspecified, modifier = iconModifier.size(28.dp))
+        Icon(iconPainter(icon), contentDescription = text, tint = tint, modifier = iconModifier.size(28.dp))
     } else if (LocalCompactToolbar.current) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = iconModifier.size(26.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = tint, modifier = iconModifier.size(26.dp))
             Text(text, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     } else if (LocalShortToolbar.current) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = iconModifier.size(22.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = tint, modifier = iconModifier.size(22.dp))
             Spacer(Modifier.width(6.dp))
             Text(text, fontSize = minOf(fontSize.value, 15f).sp, maxLines = 1, softWrap = false)
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = iconModifier.size(28.dp))
+            Icon(iconPainter(icon), contentDescription = null, tint = tint, modifier = iconModifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
             Text(text, fontSize = fontSize, maxLines = 1, softWrap = false)
         }

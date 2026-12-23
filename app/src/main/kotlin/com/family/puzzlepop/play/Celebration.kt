@@ -9,16 +9,13 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.abs
 import kotlin.math.cos
@@ -33,37 +30,37 @@ import com.family.puzzlepop.ui.drawStar
 // tools/make_sounds.py.
 /** The chord at the top of the simple finish's chime. */
 internal const val CHIME_LAND_S = 0.56f
-/** Every trumpet note onset. */
-private val FANFARE_NOTES_S = floatArrayOf(0.50f, 0.62f, 0.74f, 0.90f, 1.38f, 1.62f, 1.74f, 1.90f, 3.36f, 3.48f, 3.60f, 3.76f)
-/** The long notes (start, end): the trumpets shake while they are held. */
-private val FANFARE_HELD_S = floatArrayOf(0.90f, 1.32f, 1.90f, 3.20f, 3.76f, 4.10f)
 /** The big hits (drum and cymbal): confetti cannons fire. */
 internal val FANFARE_BIG_S = floatArrayOf(0.90f, 1.90f, 3.76f)
 /** Fireworks burst on the big hits and on the booms between them; the finale is three at once. */
 private val FIREWORK_S = floatArrayOf(0.90f, 1.90f, 1.90f, 2.36f, 2.76f, 3.12f, 3.76f, 3.76f, 3.76f)
 private const val SHOW_S = 6.0f
+private const val DUSK_S = 2.15f
+private const val DAWN_S = 5.4f
 /** The confetti shower starts with the long chord. */
 private const val SHOWER_MS = 1900L
 
-private val PARTY_COLORS = arrayOf(
+internal val PARTY_COLORS = arrayOf(
     Color(0xFFFF5A5F), Color(0xFFFFB400), Color(0xFF00A699), Color(0xFF7B61FF),
     Color(0xFF3DA5FF), Color(0xFFFF7EB6), Color(0xFF8BD346),
 )
-private val GOLD = Color(0xFFFFC93C)
-private val GOLD_SHADE = Color(0xFFE39B14)
-private val GOLD_LIGHT = Color(0xFFFFF0A8)
+internal val GOLD = Color(0xFFFFC93C)
+internal val GOLD_SHADE = Color(0xFFE39B14)
+internal val GOLD_LIGHT = Color(0xFFFFF0A8)
+private val HEART_PINK = Color(0xFFFF6FA5)
+private val DUSK_COLOR = Color(0xFF14123A)
 private val SPARK_WHITE = Color(0xFFFFF8E1)
 
 /**
- * The puzzle-finished party, played once in step with fanfare.wav: two trumpets that slide in and toot
- * each note (musical notes float out of the bells), confetti cannons from the bottom corners on the big notes,
+ * The puzzle-finished party, played once in step with fanfare.wav: two [Trumpets] that play every
+ * note of it (musical notes float out of the bells), confetti cannons from the bottom corners on the big notes,
  * round, star and heart fireworks, and a confetti shower. The picture's own part is [FinishPicture]. Draws nothing once it is over.
  */
 @Composable
 fun Celebration(modifier: Modifier = Modifier) {
     Box(modifier) {
-        Confetti(Modifier.fillMaxSize(), durationMs = 4000, count = 200, startMs = SHOWER_MS)
         FanfareShow(Modifier.fillMaxSize())
+        Confetti(Modifier.fillMaxSize(), durationMs = 4000, count = 200, startMs = SHOWER_MS)
     }
 }
 
@@ -71,8 +68,7 @@ fun Celebration(modifier: Modifier = Modifier) {
 private fun FanfareShow(modifier: Modifier) {
     val density = LocalDensity.current.density
     val parts = remember { ShowParts(Random(System.nanoTime())) }
-    val bell = remember { Path() }
-    val flag = remember { Path() }
+    val trumpets = remember { Trumpets(Random(System.nanoTime())) }
     val star = remember { Path() }
     val elapsedNanos = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
@@ -87,15 +83,18 @@ private fun FanfareShow(modifier: Modifier) {
     Canvas(modifier) {
         val t = elapsedNanos.longValue / 1e9f
         if (t > SHOW_S) return@Canvas
+        // The lights go down for the fireworks after the long chord, and come up again once they are over.
+        val dusk = min((t - DUSK_S) / 0.4f, (DAWN_S - t) / 0.7f).coerceIn(0f, 1f)
+        if (dusk > 0f) drawRect(DUSK_COLOR, alpha = 0.6f * dusk)
         fireworks(t, parts, density)
         cannons(t, parts, density, star)
-        trumpets(t, parts, bell, flag)
+        with(trumpets) { draw(t) }
     }
 }
 
 // ---- Fireworks --------------------------------------------------------------------------------------
 
-private const val SPARKS_PER_BURST = 44
+private const val SPARKS_PER_BURST = 50
 private const val ROCKET_S = 0.38f
 private const val SPARK_LIFE_S = 1.25f
 
@@ -107,7 +106,12 @@ private fun DrawScope.fireworks(t: Float, p: ShowParts, density: Float) {
         val burstAt = FIREWORK_S[b]
         val cx = p.burstX[b] * w
         val cy = p.burstY[b] * h
-        val color = PARTY_COLORS[p.burstColor[b]]
+        val figure = p.burstShape[b] != BurstShape.ROUND
+        val color = when (p.burstShape[b]) {
+            BurstShape.ROUND -> PARTY_COLORS[p.burstColor[b]]
+            BurstShape.STAR -> GOLD
+            BurstShape.HEART -> HEART_PINK
+        }
         // The rocket climbing to its burst point.
         val r = (t - (burstAt - ROCKET_S)) / ROCKET_S
         if (r in 0f..1f) {
@@ -132,9 +136,9 @@ private fun DrawScope.fireworks(t: Float, p: ShowParts, density: Float) {
             val x0 = cx + dx * (1 - exp(-3.5f * a0))
             val y0 = cy + dy * (1 - exp(-3.5f * a0)) + reach * 0.35f * a0 * a0
             val twinkle = if (a > 0.5f) 0.55f + 0.45f * sin(a * 32f + p.sparkPhase[i]) else 1f
-            val c = if (p.sparkWhite[i]) SPARK_WHITE else color
-            drawLine(c, Offset(x0, y0), Offset(x, y), 2.5f * density, StrokeCap.Round, alpha = 0.5f * fade)
-            drawCircle(c, 3.5f * density * (1 - 0.5f * life), Offset(x, y), alpha = fade * twinkle)
+            val c = if (p.sparkWhite[i] && !figure) SPARK_WHITE else color
+            drawLine(c, Offset(x0, y0), Offset(x, y), 3f * density, StrokeCap.Round, alpha = 0.5f * fade)
+            drawCircle(c, (if (figure) 6f else 4.5f) * density * (1 - 0.5f * life), Offset(x, y), alpha = fade * twinkle)
         }
     }
 }
@@ -184,122 +188,6 @@ private fun DrawScope.cannons(t: Float, p: ShowParts, density: Float, star: Path
     }
 }
 
-// ---- Trumpets and their musical notes ---------------------------------------------------------------
-
-private const val TRUMPET_TILT_DEG = 28f
-private const val SLIDE_IN_S = 0.45f
-private const val SLIDE_OUT_START_S = 4.5f
-private const val SLIDE_OUT_S = 0.5f
-private const val NOTE_LIFE_S = 1.5f
-
-private fun DrawScope.trumpets(t: Float, p: ShowParts, bell: Path, flag: Path) {
-    val w = size.width
-    val h = size.height
-    val len = min(min(w, h) * 0.32f, w * 0.24f)
-    // How far (0 = in place, 1 = fully off screen) the trumpets are slid out.
-    val out = when {
-        t < SLIDE_IN_S -> 1 - easeOutBack(t / SLIDE_IN_S)
-        t > SLIDE_OUT_START_S -> ((t - SLIDE_OUT_START_S) / SLIDE_OUT_S).coerceIn(0f, 1f).let { it * it }
-        else -> 0f
-    }
-    var toot = 0f
-    for (n in FANFARE_NOTES_S) if (t >= n) toot = max(toot, exp(-(t - n) / 0.09f))
-    var held = false
-    for (k in FANFARE_HELD_S.indices step 2) if (t in FANFARE_HELD_S[k]..FANFARE_HELD_S[k + 1]) held = true
-    val shake = if (held) 2.2f * sin(t * 42f) else 0f
-    val tilt = TRUMPET_TILT_DEG + 5f * toot + shake
-    val ax = w * 0.03f - out * len * 1.3f
-    val ay = h * 0.62f
-    for (side in 0..1) {
-        withTransform({
-            translate(if (side == 0) ax else w - ax, ay)
-            rotate(if (side == 0) -tilt else tilt, pivot = Offset.Zero)
-            scale(if (side == 0) 1f else -1f, 1f, pivot = Offset.Zero)
-            translate(-0.04f * len * toot, 0f) // a little recoil on each toot
-        }) {
-            trumpet(len, flare = 1f + 0.2f * toot, bell = bell)
-        }
-    }
-    // Notes fly out of the bells (spawned from the resting bell position).
-    val rad = Math.toRadians(TRUMPET_TILT_DEG.toDouble()).toFloat()
-    val dirX = cos(rad)
-    val dirY = -sin(rad)
-    val noteSize = len * 0.085f
-    for (e in p.noteAt.indices) {
-        val a = t - p.noteAt[e]
-        if (a < 0f || a > NOTE_LIFE_S) continue
-        val pop = (a / 0.12f).coerceIn(0f, 1f)
-        val alpha = ((NOTE_LIFE_S - a) / 0.45f).coerceIn(0f, 1f)
-        val travel = len * p.noteSpeed[e] * (1 - exp(-2.2f * a))
-        val rise = len * 0.35f * a
-        val wobble = sin(a * 6f + p.notePhase[e]) * len * 0.05f
-        for (side in 0..1) {
-            val sx = if (side == 0) 1f else -1f
-            val bx = w * 0.03f + dirX * len * 1.02f
-            val by = ay + dirY * len * 1.02f
-            val x = (if (side == 0) bx else w - bx) + sx * (dirX * travel - dirY * wobble)
-            val y = by + dirY * travel + dirX * wobble - rise
-            musicNote(Offset(x, y), noteSize * pop, PARTY_COLORS[(p.noteColor[e] + side * 3) % PARTY_COLORS.size], alpha, sx * p.noteTilt[e], flag)
-        }
-    }
-}
-
-/** A cartoon trumpet, mouthpiece at the origin and the bell at x = [len]; [flare] puffs the bell out. */
-private fun DrawScope.trumpet(len: Float, flare: Float, bell: Path) {
-    fun o(x: Float, y: Float) = Offset(x * len, y * len)
-    val pipe = 0.05f * len
-    // The lower loop of tubing, then the lead pipe over it.
-    drawRoundRect(GOLD_SHADE, topLeft = o(0.18f, 0f), size = Size(0.46f * len, 0.17f * len),
-        cornerRadius = CornerRadius(0.085f * len), style = Stroke(width = 0.045f * len))
-    drawLine(GOLD, o(0.04f, 0f), o(0.62f, 0f), pipe, StrokeCap.Round)
-    drawLine(GOLD_LIGHT, o(0.08f, -0.012f), o(0.6f, -0.012f), 0.012f * len, StrokeCap.Round)
-    // Mouthpiece.
-    drawCircle(GOLD_SHADE, 0.04f * len, o(0f, 0f))
-    drawCircle(GOLD, 0.028f * len, o(0f, 0f))
-    // Three valves with their caps and buttons.
-    for (vx in floatArrayOf(0.34f, 0.42f, 0.5f)) {
-        drawRect(GOLD_SHADE, topLeft = o(vx - 0.026f, -0.11f), size = Size(0.052f * len, 0.3f * len))
-        drawRect(GOLD, topLeft = o(vx - 0.016f, -0.11f), size = Size(0.02f * len, 0.3f * len))
-        drawRoundRect(GOLD, topLeft = o(vx - 0.036f, -0.15f), size = Size(0.072f * len, 0.045f * len),
-            cornerRadius = CornerRadius(0.015f * len))
-        drawCircle(GOLD_LIGHT, 0.024f * len, o(vx, -0.17f))
-    }
-    // The bell.
-    val r = 0.2f * flare
-    bell.reset()
-    bell.moveTo(0.58f * len, -0.028f * len)
-    bell.cubicTo(0.8f * len, -0.03f * len, 0.92f * len, -0.07f * len, len, -r * len)
-    bell.lineTo(len, r * len)
-    bell.cubicTo(0.92f * len, 0.07f * len, 0.8f * len, 0.03f * len, 0.58f * len, 0.028f * len)
-    bell.close()
-    drawPath(bell, GOLD)
-    drawLine(GOLD_LIGHT, o(0.66f, -0.036f), o(0.96f, -r * 0.72f), 0.014f * len, StrokeCap.Round)
-    drawOval(GOLD_LIGHT, topLeft = o(1f - 0.035f, -r), size = Size(0.07f * len, 2 * r * len))
-    drawOval(GOLD_SHADE, topLeft = o(1f - 0.018f, -r * 0.8f), size = Size(0.036f * len, 1.6f * r * len))
-}
-
-/** An eighth note whose head sits at [at]; [s] is the head's half-width-ish unit. */
-private fun DrawScope.musicNote(at: Offset, s: Float, color: Color, alpha: Float, tiltDeg: Float, flag: Path) {
-    if (s <= 0f || alpha <= 0f) return
-    rotate(tiltDeg, at) {
-        drawOval(color, topLeft = Offset(at.x - 0.6f * s, at.y - 0.42f * s), size = Size(1.2f * s, 0.84f * s), alpha = alpha)
-        drawRect(color, topLeft = Offset(at.x + 0.42f * s, at.y - 2.3f * s), size = Size(0.2f * s, 2.3f * s), alpha = alpha)
-        flag.reset()
-        flag.moveTo(at.x + 0.62f * s, at.y - 2.3f * s)
-        flag.cubicTo(at.x + 1.4f * s, at.y - 1.9f * s, at.x + 1.35f * s, at.y - 1.3f * s, at.x + 1.0f * s, at.y - 0.9f * s)
-        flag.cubicTo(at.x + 1.1f * s, at.y - 1.35f * s, at.x + 0.95f * s, at.y - 1.65f * s, at.x + 0.62f * s, at.y - 1.75f * s)
-        flag.close()
-        drawPath(flag, color, alpha = alpha)
-    }
-}
-
-private fun easeOutBack(x: Float): Float {
-    val c1 = 1.70158f
-    val c3 = c1 + 1
-    val u = x - 1
-    return 1 + c3 * u * u * u + c1 * u * u
-}
-
 /** The figure a firework's sparks draw. */
 private enum class BurstShape { ROUND, STAR, HEART }
 
@@ -308,7 +196,7 @@ private class ShowParts(rng: Random) {
     // Fireworks.
     val burstX = floatArrayOf(0.5f, 0.24f, 0.76f, 0.3f, 0.7f, 0.45f, 0.2f, 0.5f, 0.8f)
     val burstY = floatArrayOf(0.24f, 0.28f, 0.24f, 0.34f, 0.3f, 0.26f, 0.3f, 0.26f, 0.3f)
-    private val burstShape = arrayOf(
+    val burstShape = arrayOf(
         BurstShape.ROUND, BurstShape.ROUND, BurstShape.ROUND, BurstShape.STAR, BurstShape.HEART, BurstShape.STAR,
         BurstShape.ROUND, BurstShape.HEART, BurstShape.ROUND,
     )
@@ -333,14 +221,14 @@ private class ShowParts(rng: Random) {
                 BurstShape.STAR -> {
                     // Out along five points: 1 at a tip, 0.45 between two.
                     val tip = abs((ang / 6.2832f * 5) % 1f - 0.5f) * 2
-                    val far = 1.15f * (0.45f + 0.55f * tip)
+                    val far = 1.3f * (0.42f + 0.58f * tip)
                     sparkX[i] = sin(ang) * far
                     sparkY[i] = -cos(ang) * far
                 }
                 BurstShape.HEART -> {
                     val s = sin(ang)
-                    sparkX[i] = 1.05f * s * s * s
-                    sparkY[i] = -1.05f * (13 * cos(ang) - 5 * cos(2 * ang) - 2 * cos(3 * ang) - cos(4 * ang)) / 16
+                    sparkX[i] = 1.2f * s * s * s
+                    sparkY[i] = -1.2f * (13 * cos(ang) - 5 * cos(2 * ang) - 2 * cos(3 * ang) - cos(4 * ang)) / 16
                 }
             }
         }
@@ -353,11 +241,4 @@ private class ShowParts(rng: Random) {
     val bitSpin = FloatArray(bits) { (rng.nextFloat() - 0.5f) * 900f }
     val bitPhase = FloatArray(bits) { rng.nextFloat() * 6.28f }
     val bitColor = IntArray(bits) { rng.nextInt(PARTY_COLORS.size) }
-
-    // Musical notes: one per toot, plus extra ones while the long notes are held.
-    val noteAt = (FANFARE_NOTES_S.toList() + listOf(1.08f, 1.24f, 2.06f, 2.26f, 2.48f, 2.70f, 2.92f, 3.92f)).sorted().toFloatArray()
-    val noteSpeed = FloatArray(noteAt.size) { 0.9f + rng.nextFloat() * 0.5f }
-    val notePhase = FloatArray(noteAt.size) { rng.nextFloat() * 6.28f }
-    val noteColor = IntArray(noteAt.size) { rng.nextInt(PARTY_COLORS.size) }
-    val noteTilt = FloatArray(noteAt.size) { (rng.nextFloat() - 0.5f) * 40f }
 }
