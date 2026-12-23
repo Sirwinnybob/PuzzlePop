@@ -108,14 +108,15 @@ private fun kidPalette(): List<Pair<Color, Color>> = listOf(
  *
  * @param onOpenPuzzle opens a puzzle in kid play.
  * @param onLeave called after the gate was passed and kid mode has been switched off.
+ * @param startWith a photo to open the size picker for straight away (store screenshots).
  */
 @Composable
-fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
+fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit, startWith: String? = null) {
     val context = LocalContext.current
     val container = (context.applicationContext as PuzzlePopApp).container
     val vm: KidHomeViewModel = viewModel(factory = KidHomeViewModel.factory(container))
     val ui by vm.ui.collectAsStateWithLifecycle()
-    var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedId by rememberSaveable { mutableStateOf(startWith) }
     val popIns = rememberPopIns()
     val scroll = rememberLazyListState() // kept while the size picker stands in for the tiles
 

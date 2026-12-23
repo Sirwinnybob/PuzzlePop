@@ -60,6 +60,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.CompositionLocalProvider
 import com.family.puzzlepop.ui.LocalIdleMotion
+import com.family.puzzlepop.ui.StatusBarIcons
 import com.family.puzzlepop.ui.IconStyle
 import com.family.puzzlepop.ui.LocalIconStyle
 
@@ -188,6 +189,7 @@ fun AppNavHost() {
     val inKidScreen = backEntry?.let { e ->
         e.destination.hasRoute<KidHomeRoute>() || (e.destination.hasRoute<PlayRoute>() && e.toRoute<PlayRoute>().kid)
     } ?: false
+    StatusBarIcons(paleScreen = inKidScreen || backEntry?.destination?.hasRoute<PlayRoute>() == true)
     val napState = remember { NapState(System.currentTimeMillis()) }
     val napCfg by settings.kidSettings.collectAsState(initial = KidSettings())
     Box(Modifier.fillMaxSize().napTouchTracker(napState)) {

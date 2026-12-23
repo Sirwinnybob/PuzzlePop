@@ -124,6 +124,7 @@
     <string name="pin_cancel">Cancel</string>
     <!-- Kid mode -->
     <string name="kid_start">Start kid mode</string>
+    <string name="kid_start_short">Kid mode</string>
     <string name="kid_my_pictures">My pictures</string>
     <string name="kid_home_empty">Ask a grown-up to pick some pictures.</string>
     <string name="kid_photo_a11y">Picture. Tap to make a puzzle.</string>
@@ -284,4 +285,10 @@
     <string name="tray_label_filter">Filter</string>
     <string name="tray_label_count">Tray %1$d</string>
     <string name="cd_box_resize">Resize the box picture</string>
+    <!-- The laptop panel -->
+    <string name="cd_zoom_in">Zoom in</string>
+    <string name="cd_zoom_out">Zoom out</string>
+    <string name="cd_zoom_fit">Show the whole table</string>
+    <string name="play_zoom_fit">Fit</string>
+    <string name="key_space">Space</string>
 </resources>

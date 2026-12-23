@@ -127,6 +127,7 @@
     <string name="pin_cancel">취소</string>
     <!-- 아이 모드 -->
     <string name="kid_start">아이 모드 시작</string>
+    <string name="kid_start_short">아이 모드</string>
     <string name="kid_my_pictures">내 그림</string>
     <string name="kid_home_empty">어른에게 그림을 골라 달라고 해요.</string>
     <string name="kid_photo_a11y">그림이에요. 누르면 퍼즐을 만들어요.</string>
@@ -287,4 +288,10 @@
     <string name="tray_label_filter">필터</string>
     <string name="tray_label_count">상자 %1$d</string>
     <string name="cd_box_resize">상자 그림 크기 바꾸기</string>
+    <!-- The laptop panel -->
+    <string name="cd_zoom_in">크게 보기</string>
+    <string name="cd_zoom_out">작게 보기</string>
+    <string name="cd_zoom_fit">전체 보기</string>
+    <string name="play_zoom_fit">맞춤</string>
+    <string name="key_space">Space</string>
 </resources>

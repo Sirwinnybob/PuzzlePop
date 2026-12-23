@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +30,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +59,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +75,7 @@ import com.family.puzzlepop.engine.Box as EngineBox
 import com.family.puzzlepop.kid.CountdownBadge
 import com.family.puzzlepop.kid.PlayTimeKeeper.Status
 import com.family.puzzlepop.ui.iconPainter
+import com.family.puzzlepop.ui.isDesktop
 import com.family.puzzlepop.ui.popOnChange
 import com.family.puzzlepop.ui.squish
 import kotlin.math.PI
@@ -87,9 +93,17 @@ internal enum class ControlsPlace {
 
     /** A phone held sideways, where height is scarce: down the left side. */
     SIDE,
+
+    /** A laptop window: a roomy panel down the left side, with the keyboard shortcuts written on the tools. */
+    PANEL;
+
+    /** The "You did it!" card goes to the right of the finished picture instead of under it. */
+    val cardBeside: Boolean get() = this == SIDE || this == PANEL
 }
 
-internal fun controlsPlace(width: Dp, height: Dp): ControlsPlace = when {
+/** [desktop]: on a laptop; a small window there gets the phone or tablet layout that fits it. Kid mode has no panel. */
+internal fun controlsPlace(width: Dp, height: Dp, desktop: Boolean, kid: Boolean): ControlsPlace = when {
+    desktop && !kid && width >= 960.dp && height >= 480.dp && width > height -> ControlsPlace.PANEL
     width > height && height < 500.dp -> ControlsPlace.SIDE
     height > width && width < 600.dp -> ControlsPlace.TOP_AND_BOTTOM
     else -> ControlsPlace.TOP
@@ -103,6 +117,7 @@ internal val NO_EDGES = Edges(0f, 0f, 0f, 0f)
 /** What the floating buttons take of the screen. [card]: the box picture sits in its own spot at the top left. */
 internal fun controlsSpace(place: ControlsPlace, kid: Boolean, card: Boolean): Edges<Dp> = when (place) {
     ControlsPlace.TOP -> Edges(0.dp, if (kid) KID_CARD_H + 16.dp else 72.dp, 0.dp, 0.dp)
+    ControlsPlace.PANEL -> Edges(PANEL_W + 16.dp, 0.dp, 0.dp, 0.dp)
     ControlsPlace.SIDE -> Edges(if (kid) KID_CARD_W_SIDE + 16.dp else 80.dp, 0.dp, 0.dp, 0.dp)
     // An upright phone has height to spare: the card gets a strip of its own instead of covering pieces.
     ControlsPlace.TOP_AND_BOTTOM ->
@@ -110,6 +125,7 @@ internal fun controlsSpace(place: ControlsPlace, kid: Boolean, card: Boolean): E
         else Edges(0.dp, if (card) 152.dp else 68.dp, 0.dp, TOOLBAR_H + 16.dp)
 }
 
+private val PANEL_W = 224.dp
 private val KID_CARD_W = 200.dp
 private val KID_CARD_H = 124.dp
 private val KID_CARD_W_NARROW = 112.dp
@@ -139,7 +155,7 @@ internal fun playArea(context: Context, kid: Boolean, tray: Boolean, boxScale: F
     val m = context.resources.displayMetrics
     val w = (m.widthPixels / m.density).dp
     val h = (m.heightPixels / m.density).dp
-    val place = controlsPlace(w, h)
+    val place = controlsPlace(w, h, isDesktop(context), kid)
     val s = controlsSpace(place, kid, card = !kid)
     val strip = if (tray) TRAY_THICKNESS_DP.dp else if (kid || place == ControlsPlace.TOP_AND_BOTTOM) 0.dp else TRAY_HANDLE_DP.dp
     val freeW = w - s.left - s.right - 32.dp - (if (w > h) strip else 0.dp)
@@ -175,7 +191,18 @@ internal class ControlsState(
     val timerRunning: Boolean,
     val elapsedNow: () -> Long,
     val onDebugSolve: (() -> Unit)?,
+    /** The laptop panel's zoom buttons. */
+    val zoom: CanvasZoom,
 )
+
+/** Lets buttons and keys move the canvas's camera; the canvas fills these in. */
+internal class CanvasZoom {
+    var by: (Float) -> Unit = {}
+    var fit: () -> Unit = {}
+}
+
+/** One press of a zoom button or key. */
+internal const val ZOOM_STEP = 1.25f
 
 /** The kid's buttons: home, the picture to hold for a peek, and dots that fill as pieces go in. Nothing to read. */
 @Composable
@@ -190,7 +217,7 @@ internal fun KidControls(s: ControlsState, place: ControlsPlace, modifier: Modif
             ) {
                 ControlButton(R.drawable.ic_gallery, stringResource(R.string.kid_my_pictures), s.onHome, Look.ICON, Modifier.size(72.dp))
                 s.picture?.let { PeekCard(it, s.onPeek, KID_CARD_W_SIDE, 108.dp) }
-                dots(2)
+                dots(3) // four across: as wide as the column
             }
             CountdownBadge(s.timeStatus, Modifier.align(Alignment.TopCenter))
         }
@@ -256,6 +283,7 @@ internal fun GrownUpControls(s: ControlsState, place: ControlsPlace, width: Dp, 
                 }
             }
         }
+        ControlsPlace.PANEL -> DesktopPanel(s, modifier)
         ControlsPlace.SIDE -> Column(
             modifier.padding(8.dp).width(64.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -267,6 +295,56 @@ internal fun GrownUpControls(s: ControlsState, place: ControlsPlace, width: Dp, 
                 ToolGroup { Column { Tools(s, Look.STACKED, flat = true, Modifier.fillMaxWidth().heightIn(min = 52.dp)) } }
             }
         }
+    }
+}
+
+/** The laptop layout: everything in one panel, so the table gets the window's full height. */
+@Composable
+private fun DesktopPanel(s: ControlsState, modifier: Modifier) {
+    val row = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+    Column(modifier.fillMaxHeight().padding(8.dp).width(PANEL_W), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ControlButton(R.drawable.ic_home, stringResource(R.string.play_home), s.onHome, Look.ROW, row, shortcut = "Esc")
+        if (!s.ready) return@Column
+        val a11y = stringResource(R.string.play_pieces_placed_a11y, s.placed, s.total)
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            shadowElevation = 3.dp,
+            modifier = Modifier.fillMaxWidth().debugSolve(s.onDebugSolve),
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.play_pieces_placed, s.placed, s.total),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+                        modifier = Modifier.weight(1f).semantics { contentDescription = a11y },
+                    )
+                    if (s.timerShown) ToolbarTimer(s.elapsedNow, s.timerRunning, small = false)
+                }
+                LinearProgressIndicator(progress = { s.placed.toFloat() / maxOf(1, s.total) }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        ToolGroup { Column { Tools(s, Look.ROW, flat = true, row) } }
+        Spacer(Modifier.weight(1f))
+        ToolGroup {
+            Row {
+                val part = Modifier.weight(1f).heightIn(min = 48.dp)
+                ZoomButton("−", stringResource(R.string.cd_zoom_out), part) { s.zoom.by(1 / ZOOM_STEP) }
+                ZoomButton(stringResource(R.string.play_zoom_fit), stringResource(R.string.cd_zoom_fit), part) { s.zoom.fit() }
+                ZoomButton("+", stringResource(R.string.cd_zoom_in), part) { s.zoom.by(ZOOM_STEP) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoomButton(text: String, description: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, shape = RoundedCornerShape(24.dp), color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = modifier.semantics { contentDescription = description },
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -291,14 +369,14 @@ private fun Tools(s: ControlsState, look: Look, flat: Boolean, modifier: Modifie
                     wiggle.animateTo(0f, tween(600, easing = LinearEasing))
                 }
             },
-            look, modifier, flat,
+            look, modifier, flat, shortcut = "H",
             iconModifier = Modifier.graphicsLayer { rotationZ = 25f * wiggle.value * sin(wiggle.value * 4 * PI.toFloat()) },
         )
     }
     // The icon shows what is now: a closed box (picture hidden) or its lid propped up (showing).
     val box = if (s.boxShown) R.drawable.ic_box_open else R.drawable.ic_box_closed
     ControlButton(
-        box, stringResource(R.string.play_box), s.onBox, look, modifier, flat,
+        box, stringResource(R.string.play_box), s.onBox, look, modifier, flat, shortcut = "B",
         description = stringResource(if (s.boxShown) R.string.cd_box_hide else R.string.cd_box_show),
         iconModifier = Modifier.popOnChange(box),
     )
@@ -306,7 +384,12 @@ private fun Tools(s: ControlsState, look: Look, flat: Boolean, modifier: Modifie
 }
 
 /** How a button shows its icon and label. */
-internal enum class Look { WIDE, STACKED, ICON }
+internal enum class Look {
+    WIDE, STACKED, ICON,
+
+    /** Icon and label from the left, and the keyboard shortcut at the right: the laptop panel. */
+    ROW,
+}
 
 /** A floating button. [flat]: part of a [ToolGroup], which brings the background. */
 @Composable
@@ -319,6 +402,7 @@ private fun ControlButton(
     flat: Boolean = false,
     description: String? = null,
     fontSize: TextUnit = 18.sp,
+    shortcut: String = "",
     iconModifier: Modifier = Modifier,
 ) {
     val press = remember { MutableInteractionSource() }
@@ -332,7 +416,7 @@ private fun ControlButton(
         modifier = Modifier.squish(press).then(modifier).heightIn(min = 52.dp).widthIn(min = 52.dp)
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(lookPadding(look))) { IconLabel(icon, label, fontSize, iconModifier, look = look) }
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(lookPadding(look))) { IconLabel(icon, label, fontSize, iconModifier, look = look, shortcut = shortcut) }
     }
 }
 
@@ -340,6 +424,7 @@ private fun lookPadding(look: Look): PaddingValues = when (look) {
     Look.WIDE -> PaddingValues(horizontal = 20.dp, vertical = 8.dp)
     Look.STACKED -> PaddingValues(horizontal = 10.dp, vertical = 4.dp)
     Look.ICON -> PaddingValues(8.dp)
+    Look.ROW -> PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 }
 
 /** Placed / total and, if the puzzle has one, the clock. */
@@ -457,7 +542,7 @@ private fun PeekButton(onPeek: (Boolean) -> Unit, peeksLeft: Int?, look: Look, f
                 else -> stringResource(R.string.play_peek_left, peeksLeft)
             }
             val icon = if (pressed) R.drawable.ic_peek else R.drawable.ic_peek_hidden
-            IconLabel(icon, label, 18.sp, Modifier.popOnChange(icon), look = look)
+            IconLabel(icon, label, 18.sp, Modifier.popOnChange(icon), look = look, shortcut = stringResource(R.string.key_space))
         }
     }
 }
@@ -528,6 +613,7 @@ private val DOT_CELL = 20.dp
 @Composable
 internal fun IconLabel(
     @DrawableRes icon: Int, text: String, fontSize: TextUnit, iconModifier: Modifier = Modifier, tint: Color = Color.Unspecified, look: Look = Look.WIDE,
+    shortcut: String = "",
 ) {
     when (look) {
         // No room for words: the label is still read out by screen readers.
@@ -535,6 +621,18 @@ internal fun IconLabel(
         Look.STACKED -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(iconPainter(icon), contentDescription = null, tint = tint, modifier = iconModifier.size(26.dp))
             Text(text, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
+        Look.ROW -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Icon(iconPainter(icon), contentDescription = null, tint = tint, modifier = iconModifier.size(28.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(text, fontSize = fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // The key on the keyboard that does the same; the button already says what it does.
+            Text(
+                shortcut, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.clearAndSetSemantics {}
+                    .border(1.dp, LocalContentColor.current.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            )
         }
         Look.WIDE -> Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(iconPainter(icon), contentDescription = null, tint = tint, modifier = iconModifier.size(28.dp))

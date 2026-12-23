@@ -66,6 +66,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -330,6 +331,7 @@ private fun LibraryHeader(compact: Boolean, short: Boolean, narrow: Boolean, onS
         val settingsLabel = stringResource(R.string.settings_open)
         FilledTonalButton(
             onClick = onSettings,
+            contentPadding = if (narrow) PaddingValues(14.dp) else ButtonDefaults.ContentPadding,
             modifier = Modifier.heightIn(min = buttonHeight).semantics { contentDescription = settingsLabel },
         ) {
             Icon(iconPainter(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
@@ -338,10 +340,16 @@ private fun LibraryHeader(compact: Boolean, short: Boolean, narrow: Boolean, onS
                 Text(settingsLabel, fontSize = labelSize, fontWeight = FontWeight.Bold)
             }
         }
-        FilledTonalButton(onClick = onKidMode, modifier = Modifier.heightIn(min = buttonHeight)) {
+        val kidLabel = stringResource(R.string.kid_start)
+        FilledTonalButton(
+            onClick = onKidMode,
+            contentPadding = if (narrow) PaddingValues(horizontal = 16.dp) else ButtonDefaults.ContentPadding,
+            modifier = Modifier.heightIn(min = buttonHeight).semantics { contentDescription = kidLabel },
+        ) {
             Icon(iconPainter(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Text(stringResource(R.string.kid_start), fontSize = labelSize, fontWeight = FontWeight.Bold)
+            // The short label keeps both buttons on the title's row on an upright phone.
+            Text(if (narrow) stringResource(R.string.kid_start_short) else kidLabel, fontSize = labelSize, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -622,9 +630,9 @@ private fun PhotoTile(
                 .semantics { contentDescription = a11y },
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                // The label needs room beside the heart; a narrow tile (or large text) shows the star alone.
+                // A small tile (or large text) shows the star alone: the label would cover the picture, or the heart.
                 val heartSpace = if (photo.favorite) 52.dp else 0.dp
-                val kidLabelFits = maxWidth >= 72.dp + 96.dp * LocalDensity.current.fontScale + heartSpace
+                val kidLabelFits = maxWidth >= 140.dp + 96.dp * LocalDensity.current.fontScale + heartSpace
                 ThumbImage(thumb, Modifier.fillMaxSize())
                 if (bestMs != null) {
                     Row(
