@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draw mode (kid mode). Nearly all of it is only read out by a screen reader; the screens have no words. -->
+<resources>
+    <string name="draw_new_a11y">New drawing</string>
+    <string name="draw_open_a11y">My drawing. Tap to keep drawing.</string>
+    <string name="paper_white">White paper</string>
+    <string name="paper_night">Night paper</string>
+    <string name="paper_page_a11y">Colouring page: %1$s</string>
+    <string name="paper_photo_a11y">Draw on this photo</string>
+    <string name="page_garden">garden</string>
+    <string name="page_sea">sea</string>
+    <string name="page_street">street</string>
+    <string name="page_space">space</string>
+    <string name="draw_crayon">Crayon</string>
+    <string name="draw_paint">Paintbrush</string>
+    <string name="draw_rainbow">Rainbow</string>
+    <string name="draw_sparkle">Sparkles</string>
+    <string name="draw_stamps">Stamps</string>
+    <string name="draw_fill">Paint bucket</string>
+    <string name="draw_eraser">Eraser</string>
+    <string name="draw_size_small">Small</string>
+    <string name="draw_size_medium">Medium</string>
+    <string name="draw_size_big">Big</string>
+    <string name="draw_undo">Undo</string>
+    <string name="draw_new_paper">New paper</string>
+    <string name="draw_done">Done</string>
+    <string name="draw_finished_a11y">Your drawing, being drawn again</string>
+    <string name="draw_make_puzzle">Make a puzzle</string>
+    <string name="draw_watch_again">Watch again</string>
+    <string name="draw_keep_drawing">Keep drawing</string>
+    <string name="ink_red">Red</string>
+    <string name="ink_orange">Orange</string>
+    <string name="ink_yellow">Yellow</string>
+    <string name="ink_green">Green</string>
+    <string name="ink_teal">Teal</string>
+    <string name="ink_blue">Blue</string>
+    <string name="ink_dark_blue">Dark blue</string>
+    <string name="ink_purple">Purple</string>
+    <string name="ink_pink">Pink</string>
+    <string name="ink_brown">Brown</string>
+    <string name="ink_black">Black</string>
+    <string name="ink_white">White</string>
+    <string name="stamp_star">Star</string>
+    <string name="stamp_heart">Heart</string>
+    <string name="stamp_sun">Sun</string>
+    <string name="stamp_moon">Moon</string>
+    <string name="stamp_flower">Flower</string>
+    <string name="stamp_butterfly">Butterfly</string>
+    <string name="stamp_cat">Cat</string>
+    <string name="stamp_fish">Fish</string>
+    <string name="stamp_car">Car</string>
+    <string name="stamp_rocket">Rocket</string>
+    <string name="stamp_house">House</string>
+    <string name="stamp_puzzle">Puzzle piece</string>
+    <!-- Grown-up settings and library -->
+    <string name="settings_drawing">Drawing</string>
+    <string name="settings_drawing_note">Crayons, stamps and colouring pages in kid mode</string>
+    <string name="library_drawings">Drawings</string>
+</resources>
