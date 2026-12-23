@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import com.family.puzzlepop.engine.draw.StampOp
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /** A touch whose contact is longer than this (dp, MotionEvent touchMajor) is a palm, as on the puzzle table. */
@@ -83,7 +84,8 @@ internal fun PaperCanvas(vm: DrawViewModel, session: DrawingSession, modifier: M
                         if (me != null) view.requestUnbufferedDispatch(me)
                         if (vm.down(id, toPaper(ch.position.x), toPaper(ch.position.y), touch)) began[id] = ch.uptimeMillis
                         else if (session.popping != null) {
-                            scope.launch {
+                            // At once, so the stamp isn't seen at full size for a frame before it pops.
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                 pop.snapTo(0f)
                                 pop.animateTo(1f, tween(POP_MS, easing = LinearEasing))
                                 session.settle()
@@ -97,7 +99,7 @@ internal fun PaperCanvas(vm: DrawViewModel, session: DrawingSession, modifier: M
                         if (contact > palm && ch.uptimeMillis - since < PALM_GROWS_MS) {
                             session.drop { pointer, _ -> pointer == id }
                             began.remove(id)
-                            dirty = true
+                            ended = true
                             continue
                         }
                         for (h in ch.historical) dirty = session.move(id, toPaper(h.position.x), toPaper(h.position.y)) || dirty
