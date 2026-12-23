@@ -147,28 +147,34 @@ internal fun ToyTile(
     }
 }
 
-/** A soft, tinted, rounded card grouping one part of the sheet, with an optional icon and title. */
+/**
+ * A soft, tinted, rounded card grouping one part of the sheet, with an optional icon and title. [plain]
+ * (upright phones) keeps just the title and content, to save room.
+ */
 @Composable
 internal fun SectionCard(
     tint: Tint,
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     title: String? = null,
+    plain: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = isDarkSheet()
     val base = MaterialTheme.colorScheme.surfaceContainerLowest
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(lerp(base, tint.fill, if (dark) 0.12f else 0.07f))
-            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (plain) 8.dp else 10.dp),
+        modifier = modifier.fillMaxWidth().then(
+            if (plain) Modifier
+            else Modifier
+                .clip(RoundedCornerShape(24.dp))
+                .background(lerp(base, tint.fill, if (dark) 0.12f else 0.07f))
+                .padding(14.dp),
+        ),
     ) {
         if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (icon != null) {
+                if (icon != null && !plain) {
                     Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
                 }
                 Text(

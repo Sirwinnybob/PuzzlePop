@@ -1,91 +1,95 @@
 package com.family.puzzlepop.kid
 
-import com.family.puzzlepop.ui.isNarrowPortrait
-import com.family.puzzlepop.ui.isShortLandscape
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.family.puzzlepop.PuzzlePopApp
 import com.family.puzzlepop.R
 import com.family.puzzlepop.data.PhotoEntity
+import com.family.puzzlepop.data.PuzzleEntity
 import com.family.puzzlepop.library.ThumbImage
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
+import com.family.puzzlepop.ui.PopIns
 import com.family.puzzlepop.ui.TappableMascot
+import com.family.puzzlepop.ui.iconPainter
+import com.family.puzzlepop.ui.isShortLandscape
 import com.family.puzzlepop.ui.popIn
 import com.family.puzzlepop.ui.rememberIdleSeconds
 import com.family.puzzlepop.ui.rememberPopIns
 import com.family.puzzlepop.ui.squish
+import java.io.File
+import kotlin.math.roundToInt
+import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
-import com.family.puzzlepop.ui.iconPainter
+import kotlinx.coroutines.launch
 
 /** The cheerful palette for kid screens: (fill, border) pairs from res/values/icon_colors.xml. */
 @Composable
@@ -98,8 +102,8 @@ private fun kidPalette(): List<Pair<Color, Color>> = listOf(
 )
 
 /**
- * Kid mode's home: big picture tiles, a "Keep playing" row, and (after a tap on a picture) three big
- * puzzle-size buttons. Almost no text. System Back does nothing; the only way out is the grown-up
+ * Kid mode's home: big picture tiles with the newest unfinished puzzle as a large one, and (after a tap on a
+ * picture) the [SizePicker]. No text to read. System Back does nothing here; the only way out is the grown-up
  * button, which unpins the screen and goes to the library.
  *
  * @param onOpenPuzzle opens a puzzle in kid play.
@@ -111,55 +115,165 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
     val container = (context.applicationContext as PuzzlePopApp).container
     val vm: KidHomeViewModel = viewModel(factory = KidHomeViewModel.factory(container))
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
     val popIns = rememberPopIns()
+    val scroll = rememberLazyListState() // kept while the size picker stands in for the tiles
 
     BackHandler {} // she can't back out of kid mode
     EnsureKidModeOn()
     LaunchedEffect(vm) { vm.created.collect { id -> pickedId = null; onOpenPuzzle(id) } }
 
     val palette = kidPalette()
-    val short = isShortLandscape() // phone held sideways: smaller title and tiles so pictures show at once
-    val smallTitle = short || isNarrowPortrait() // the big title doesn't fit across a phone held upright either
-    val gap = if (short) 16.dp else 24.dp
+    val short = isShortLandscape() // phone held sideways: slimmer strip and gaps so pictures get the height
+    val side = if (short) 20.dp else 32.dp
+    val strip = if (short) 72.dp else 88.dp
     Box(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(colorResource(R.color.icon_sky_light), colorResource(R.color.icon_sun_light)))),
     ) {
         DriftingDots(palette, Modifier.fillMaxSize())
+        val picked = ui.photos.firstOrNull { it.id == pickedId }
+        if (picked == null) {
+            KidTiles(
+                ui = ui,
+                vm = vm,
+                palette = palette,
+                popIns = popIns,
+                scroll = scroll,
+                side = side,
+                strip = strip,
+                onOpenPuzzle = onOpenPuzzle,
+                onPick = { vm.reset(); pickedId = it.id },
+            )
+        } else {
+            SizePicker(
+                photo = picked,
+                ui = ui,
+                thumb = vm.thumbFile(picked),
+                file = vm.photoFile(picked),
+                onPick = { count -> vm.start(picked, count) },
+                onBack = { if (!ui.creating) { pickedId = null; vm.reset() } },
+            )
+        }
+
+        val exit = rememberKidExitController(onLeave)
+        GrownUpButton(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = (strip - 64.dp) / 2, end = side)
+                .grownUpChip(),
+            onUnlocked = {},
+            onHeld = { exit.request(alreadyGated = false) },
+        )
+        exit.Gate()
+    }
+}
+
+/** The pale round backing that makes the 48 dp grown-up button a 64 dp circle on the kid screens. */
+internal fun Modifier.grownUpChip(): Modifier = background(Color.White.copy(alpha = 0.55f), CircleShape).padding(8.dp)
+
+/** The leaf green in [kidPalette]. */
+private const val HERO_COLOUR = 3
+
+/** A tile after the big one: an unfinished [puzzle], or (null) a photo to make one from. */
+private class HomeTile(val photo: PhotoEntity, val puzzle: PuzzleEntity?, val colour: Int) {
+    val key: String = puzzle?.id ?: photo.id
+}
+
+/**
+ * The tiles. Landscape puts the big unfinished puzzle on two columns by two rows with smaller ones beside it;
+ * portrait gives it the full width. Row heights are chosen so that one more row peeks in at the bottom, which
+ * tells her there is more to scroll to.
+ */
+@Composable
+private fun KidTiles(
+    ui: KidHomeUi,
+    vm: KidHomeViewModel,
+    palette: List<Pair<Color, Color>>,
+    popIns: PopIns,
+    scroll: LazyListState,
+    side: Dp,
+    strip: Dp,
+    onOpenPuzzle: (String) -> Unit,
+    onPick: (PhotoEntity) -> Unit,
+) {
+    val short = isShortLandscape()
+    val gap = if (short) 16.dp else 24.dp
+    val peek = if (short) 48.dp else 80.dp
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
-        val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(if (short) 190.dp else 260.dp),
+        val dir = LocalLayoutDirection.current
+        val start = insets.calculateStartPadding(dir)
+        val end = insets.calculateEndPadding(dir)
+        val width = maxWidth - start - end - side * 2
+        val height = maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding()
+        val landscape = maxWidth > maxHeight
+        val columns = when {
+            landscape -> if (short || width >= 900.dp) 4 else 3
+            else -> if (width >= 540.dp) 3 else 2
+        }
+        val cell = (width - gap * (columns - 1)) / columns
+
+        val hero = ui.inProgress.firstOrNull()
+        // Puzzles carry on round the palette after the hero's green; photos start at coral.
+        val tiles = ui.inProgress.drop(1).mapIndexed { i, it -> HomeTile(it.photo, it.puzzle, HERO_COLOUR + 1 + i) } +
+            ui.photos.mapIndexed { i, it -> HomeTile(it, null, i) }
+        var space = height - strip
+        val wideHeroHeight = min(width * 0.75f, space * 0.5f)
+        if (hero != null && !landscape) space -= wideHeroHeight + gap
+        // At least two rows beside a landscape hero, so it is never taller than the screen.
+        val minRows = if (hero != null && landscape) 2 else 1
+        val rows = max(minRows, ((space - peek) / (cell + gap)).roundToInt())
+        val rowHeight = min((space - peek) / rows - gap, cell * 1.15f)
+        val beside = if (hero != null && landscape) tiles.take((columns - 2) * 2) else emptyList()
+
+        @Composable
+        fun tileRow(row: List<HomeTile>, first: Int) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                row.forEachIndexed { i, tile ->
+                    key(tile.key) {
+                        val index = first + i
+                        val (fill, edge) = palette[tile.colour % palette.size]
+                        KidTile(
+                            fill = fill,
+                            edge = edge,
+                            a11y = stringResource(if (tile.puzzle != null) R.string.library_keep_playing else R.string.kid_photo_a11y),
+                            onClick = { if (tile.puzzle != null) onOpenPuzzle(tile.puzzle.id) else onPick(tile.photo) },
+                            modifier = Modifier.size(cell, rowHeight).popIn(popIns, tile.key, index),
+                        ) {
+                            ThumbImage(vm.thumbFile(tile.photo), Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)))
+                            if (tile.puzzle != null) {
+                                PlayCircle(if (short) 40.dp else 56.dp, Modifier.align(Alignment.BottomStart).padding(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            state = scroll,
             contentPadding = PaddingValues(
-                start = insets.calculateStartPadding(dir) + if (short) 20.dp else 32.dp,
-                end = insets.calculateEndPadding(dir) + if (short) 20.dp else 32.dp,
-                top = insets.calculateTopPadding() + if (short) 8.dp else 16.dp,
-                bottom = insets.calculateBottomPadding() + if (short) 20.dp else 32.dp,
+                start = start + side,
+                end = end + side,
+                top = insets.calculateTopPadding(),
+                bottom = insets.calculateBottomPadding() + side,
             ),
-            horizontalArrangement = Arrangement.spacedBy(gap),
             verticalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.padding(end = 64.dp), // clear of the grown-up button
-                ) {
-                    TappableMascot(R.drawable.ic_kid_mode, Modifier.size(if (smallTitle) 44.dp else 72.dp))
-                    Text(
-                        stringResource(R.string.app_name),
-                        fontSize = if (smallTitle) 30.sp else 44.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = colorResource(R.color.icon_grape_dark),
-                    )
+            item(key = "header") {
+                val name = stringResource(R.string.app_name)
+                // The list's spacing follows the strip, so it is that much shorter itself.
+                Box(Modifier.height(strip - gap).semantics { contentDescription = name; heading() }) {
+                    val mascot = if (short) 44.dp else 64.dp
+                    TappableMascot(R.drawable.ic_kid_mode, Modifier.offset(y = (strip - mascot) / 2).size(mascot))
                 }
             }
             if (ui.loaded && ui.photos.isEmpty()) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "empty") {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
@@ -175,66 +289,37 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit) {
                     }
                 }
             }
-            if (ui.inProgress.isNotEmpty()) {
-                item(key = "continue-title", span = { GridItemSpan(maxLineSpan) }) {
-                    KidSectionTitle(stringResource(R.string.library_keep_playing), smallTitle)
-                }
-                item(key = "continue-row", span = { GridItemSpan(maxLineSpan) }) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        itemsIndexed(ui.inProgress, key = { _, it -> it.puzzle.id }) { index, item ->
-                            val (fill, edge) = palette[(index + 3) % palette.size]
-                            KidTile(
-                                thumb = vm.thumbFile(item.photo),
+            if (hero != null) {
+                item(key = "hero") {
+                    val (fill, edge) = palette[HERO_COLOUR]
+                    val heroWidth = if (landscape) cell * 2 + gap else width
+                    val heroHeight = if (landscape) rowHeight * 2 + gap else wideHeroHeight
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        key(hero.puzzle.id) {
+                            HeroTile(
+                                thumb = vm.thumbFile(hero.photo),
+                                file = vm.photoFile(hero.photo),
                                 fill = fill,
                                 edge = edge,
-                                a11y = stringResource(R.string.library_keep_playing),
-                                progress = item.puzzle.placedCount / item.puzzle.pieceCount.coerceAtLeast(1).toFloat(),
-                                onClick = { onOpenPuzzle(item.puzzle.id) },
-                                modifier = Modifier.width(if (short) 200.dp else 280.dp).popIn(popIns, item.puzzle.id, index),
+                                progress = hero.puzzle.placedCount / hero.puzzle.pieceCount.coerceAtLeast(1).toFloat(),
+                                small = heroHeight < 240.dp,
+                                onClick = { onOpenPuzzle(hero.puzzle.id) },
+                                modifier = Modifier.size(heroWidth, heroHeight).popIn(popIns, hero.puzzle.id, 0),
                             )
+                        }
+                        if (beside.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                                beside.chunked(columns - 2).forEachIndexed { r, row -> tileRow(row, 1 + r * (columns - 2)) }
+                            }
                         }
                     }
                 }
             }
-            if (ui.photos.isNotEmpty()) {
-                item(key = "pick-title", span = { GridItemSpan(maxLineSpan) }) {
-                    KidSectionTitle(stringResource(R.string.library_pick_photo), smallTitle)
-                }
-                itemsIndexed(ui.photos, key = { _, it -> it.id }) { index, photo ->
-                    val (fill, edge) = palette[index % palette.size]
-                    KidTile(
-                        thumb = vm.thumbFile(photo),
-                        fill = fill,
-                        edge = edge,
-                        a11y = stringResource(R.string.kid_photo_a11y),
-                        onClick = { pickedId = photo.id },
-                        modifier = Modifier.fillMaxWidth().popIn(popIns, photo.id, ui.inProgress.size + index),
-                    )
-                }
+            val heroCount = if (hero != null) 1 else 0
+            itemsIndexed(tiles.drop(beside.size).chunked(columns), key = { _, row -> row.first().key }) { r, row ->
+                tileRow(row, heroCount + beside.size + r * columns)
             }
         }
-
-        val exit = rememberKidExitController(onLeave)
-        GrownUpButton(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(12.dp),
-            onUnlocked = {},
-            onHeld = { exit.request(alreadyGated = false) },
-        )
-        exit.Gate()
-    }
-
-    val picked = ui.photos.firstOrNull { it.id == pickedId }
-    if (picked != null) {
-        SizePicker(
-            photo = picked,
-            ui = ui,
-            thumb = vm.thumbFile(picked),
-            onPick = { count -> vm.start(picked, count) },
-            onDismiss = { if (!ui.creating) { pickedId = null; vm.clearFailure() } },
-        )
     }
 }
 
@@ -257,100 +342,72 @@ internal fun EnsureKidModeOn() {
     }
 }
 
-@Composable
-private fun KidSectionTitle(text: String, small: Boolean = false) {
-    Text(text, fontSize = if (small) 22.sp else 30.sp, fontWeight = FontWeight.ExtraBold, color = colorResource(R.color.icon_ink))
-}
-
-/** A big rounded picture with a thick coloured border. [progress] adds a bar along the bottom. */
+/** A big rounded picture with a thick coloured border; [content] is the picture and whatever lies on it. */
 @Composable
 private fun KidTile(
-    thumb: java.io.File,
     fill: Color,
     edge: Color,
     a11y: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    progress: Float? = null,
+    border: Dp = 8.dp,
+    corner: Dp = 32.dp,
+    content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(corner)
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .squish(interaction)
-            .aspectRatio(4f / 3f)
             .clip(shape)
             .background(fill)
-            .border(BorderStroke(8.dp, edge), shape)
+            .border(BorderStroke(border, edge), shape)
             .clickable(interaction, LocalIndication.current, onClick = onClick)
             .semantics { contentDescription = a11y },
-    ) {
-        ThumbImage(thumb, Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)))
-        if (progress != null) {
-            LinearProgressIndicator(
-                progress = { progress },
-                color = edge,
-                trackColor = Color.White.copy(alpha = 0.6f),
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp).height(14.dp).clip(RoundedCornerShape(7.dp)),
-            )
-        }
-    }
+        content = content,
+    )
 }
 
-/** The picture with three big size buttons (small / medium / big); a tap starts the puzzle at once. */
+/** The newest unfinished puzzle: a large picture with a big play button and how far she has got. */
 @Composable
-private fun SizePicker(photo: PhotoEntity, ui: KidHomeUi, thumb: java.io.File, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    val short = isShortLandscape() // a phone held sideways: shorter picture and buttons so all three fit
-    val popIns = rememberPopIns() // the picture, then each button, bounce in
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = RoundedCornerShape(40.dp), color = colorResource(R.color.icon_white), modifier = Modifier.padding(if (short) 12.dp else 24.dp).widthIn(max = 640.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (short) 14.dp else 24.dp), modifier = Modifier.padding(if (short) 18.dp else 28.dp)) {
-                    ThumbImage(
-                        thumb,
-                        Modifier.popIn(popIns, "picture", 0).fillMaxWidth().height(if (short) 120.dp else 220.dp).clip(RoundedCornerShape(28.dp)),
-                        contentScale = ContentScale.Fit,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.fillMaxWidth()) {
-                        SizeButton(R.drawable.ic_size_small, stringResource(R.string.kid_size_small), R.color.icon_coral_light, R.color.icon_coral, !ui.creating, { onPick(ui.small) }, Modifier.weight(1f).popIn(popIns, "small", 2))
-                        SizeButton(R.drawable.ic_size_medium, stringResource(R.string.kid_size_medium), R.color.icon_sun_light, R.color.icon_sun, !ui.creating, { onPick(ui.medium) }, Modifier.weight(1f).popIn(popIns, "medium", 4))
-                        SizeButton(R.drawable.ic_size_big, stringResource(R.string.kid_size_big), R.color.icon_leaf_light, R.color.icon_leaf, !ui.creating, { onPick(ui.big) }, Modifier.weight(1f).popIn(popIns, "big", 6))
-                    }
-                    if (ui.failed) {
-                        Text(stringResource(R.string.kid_start_failed), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colorResource(R.color.icon_coral_dark))
-                    }
-                }
-                if (ui.creating) CircularProgressIndicator(Modifier.size(72.dp), color = colorResource(R.color.icon_grape), strokeWidth = 8.dp)
+private fun HeroTile(
+    thumb: File,
+    file: File,
+    fill: Color,
+    edge: Color,
+    progress: Float,
+    small: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    KidTile(fill, edge, stringResource(R.string.library_keep_playing), onClick, modifier, border = 10.dp, corner = 40.dp) {
+        SharpPhoto(thumb, file, Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(30.dp)), ContentScale.Crop)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(if (small) 18.dp else 34.dp),
+        ) {
+            PlayCircle(if (small) 64.dp else 104.dp)
+            val bar = if (small) 18.dp else 28.dp
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(bar)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.75f))
+                    .progressSemantics(progress),
+            ) {
+                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(bar).background(edge, CircleShape))
             }
         }
     }
 }
 
+/** The white "keep playing" button; decoration only, the whole tile is the target. */
 @Composable
-private fun SizeButton(
-    @DrawableRes icon: Int,
-    label: String,
-    @androidx.annotation.ColorRes fill: Int,
-    @androidx.annotation.ColorRes edge: Int,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(32.dp)
-    val short = isShortLandscape()
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .squish(interaction)
-            .height(if (short) 110.dp else 150.dp)
-            .clip(shape)
-            .background(colorResource(fill))
-            .border(BorderStroke(6.dp, colorResource(edge)), shape)
-            .clickable(interaction, LocalIndication.current, enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (short) 80.dp else 104.dp))
+private fun PlayCircle(size: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(iconPainter(R.drawable.ic_play), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(size * 0.7f))
     }
 }
 

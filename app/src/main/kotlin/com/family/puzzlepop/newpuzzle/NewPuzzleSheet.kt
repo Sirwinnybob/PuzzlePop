@@ -1,5 +1,6 @@
 package com.family.puzzlepop.newpuzzle
 
+import com.family.puzzlepop.ui.isNarrowPortrait
 import com.family.puzzlepop.ui.isShortLandscape
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -40,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -68,6 +70,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -76,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +98,7 @@ import com.family.puzzlepop.engine.options.RotationMode
 import com.family.puzzlepop.engine.options.Snap
 import com.family.puzzlepop.library.ThumbImage
 import java.io.File
+import kotlin.math.roundToInt
 import com.family.puzzlepop.ui.iconPainter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,10 +161,15 @@ fun NewPuzzleSheet(
         Preset.entries.associateWith { GridSizer.choose(Presets.targetCount(it), photo.width, photo.height).count }
     }
 
+    // A phone held upright gets a tighter layout, so the main choices fit on one screen without scrolling.
+    val phone = isNarrowPortrait()
+
     ModalBottomSheet(
         onDismissRequest = { if (!creating) onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = 1100.dp,
+        // An upright phone needs the handle's height for the choices; swiping down still closes the sheet.
+        dragHandle = if (phone) null else ({ BottomSheetDefaults.DragHandle() }),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 700.dp
@@ -166,11 +177,12 @@ fun NewPuzzleSheet(
             val screenHeight = LocalConfiguration.current.screenHeightDp.dp
             val short = isShortLandscape() // phone held sideways: smaller title and photo so the shapes show
             val controls: @Composable ColumnScope.() -> Unit = {
-                SectionCard(SheetColors.Custom, icon = R.drawable.ic_trophy, title = stringResource(R.string.preset_title)) {
+                SectionCard(SheetColors.Custom, icon = R.drawable.ic_trophy, title = stringResource(R.string.preset_title), plain = phone) {
                     PresetTiles(
                         selected = preset,
                         counts = presetCounts,
                         compact = compact,
+                        phone = phone,
                         onPreset = { touched = true; choose(it) },
                         onCustom = { goCustom(); customOpen = !customOpen },
                     )
@@ -182,23 +194,31 @@ fun NewPuzzleSheet(
                 ) {
                     CustomOptions(options) { options = it }
                 }
-                SectionCard(SheetColors.Medium) {
+                SectionCard(SheetColors.Medium, plain = phone) {
                     PieceCountPicker(
                         stepIndex = stepIndex,
                         onStepChange = { stepIndex = it; goCustom() },
                         pieces = grid.count,
                         rows = grid.rows,
                         cols = grid.cols,
+                        oneRow = phone,
                     )
                 }
             }
             val shapes: @Composable () -> Unit = {
-                SectionCard(SheetColors.Chunky, icon = R.drawable.ic_style_classic, title = stringResource(R.string.sheet_style_title)) {
-                    StyleChooser(style = style, compact = compact, onStyleChange = { style = it; goCustom() })
+                SectionCard(
+                    // Upright phones drop the card, and both headings there share one colour.
+                    if (phone) SheetColors.Custom else SheetColors.Chunky,
+                    icon = R.drawable.ic_style_classic,
+                    title = stringResource(R.string.sheet_style_title),
+                    plain = phone,
+                ) {
+                    StyleChooser(style = style, compact = compact, phone = phone, onStyleChange = { style = it; goCustom() })
                 }
             }
             val startButton: @Composable () -> Unit = {
                 StartArea(
+                    phone = phone,
                     creating = creating,
                     failed = failed,
                     onStart = { vm.start(photo, count, style, options.copy(preset = preset)) },
@@ -242,9 +262,9 @@ fun NewPuzzleSheet(
                 }
             } else {
                 // Phone: stacked. The choices scroll if the screen is short; the title and Start stay in view.
-                Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-                    SheetHeader()
-                    Spacer(Modifier.height(8.dp))
+                Column(Modifier.padding(horizontal = 16.dp).padding(top = if (phone) 18.dp else 0.dp, bottom = 16.dp)) {
+                    SheetHeader(phone = phone)
+                    Spacer(Modifier.height(if (phone) 14.dp else 8.dp))
                     Column(
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -252,7 +272,10 @@ fun NewPuzzleSheet(
                         Preview(
                             photo = photo, photoFile = photoFile, thumbFile = thumbFile,
                             rows = grid.rows, cols = grid.cols,
-                            maxHeight = (screenHeight * 0.34f).coerceAtLeast(160.dp),
+                            // On an upright phone the photo gets what the choices below leave: at most 220dp of picture.
+                            maxHeight = if (phone) (screenHeight - 640.dp).coerceIn(150.dp, 248.dp)
+                            else (screenHeight * 0.34f).coerceAtLeast(160.dp),
+                            snug = phone,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         controls()
@@ -267,17 +290,18 @@ fun NewPuzzleSheet(
 }
 
 @Composable
-private fun SheetHeader(small: Boolean = false) {
+private fun SheetHeader(small: Boolean = false, phone: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(
             iconPainter(R.drawable.ic_puzzle_piece),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = Modifier.size(if (small) 32.dp else 44.dp).rotate(-8f),
+            modifier = Modifier.size(if (small) 32.dp else if (phone) 36.dp else 44.dp).rotate(-8f),
         )
         Text(
             stringResource(R.string.sheet_title),
             style = if (small) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+            fontSize = if (phone) 26.sp else TextUnit.Unspecified,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -286,7 +310,8 @@ private fun SheetHeader(small: Boolean = false) {
 
 /**
  * The photo as a slightly tilted snapshot on a strip of tape, with faint lines showing how it will be cut
- * ([rows] × [cols]) so the grown-up sees the pieces change as they slide.
+ * ([rows] × [cols]) so the grown-up sees the pieces change as they slide. [snug] (upright phones) has a
+ * thinner frame and no tape, to save height.
  */
 @Composable
 private fun Preview(
@@ -297,6 +322,7 @@ private fun Preview(
     cols: Int,
     maxHeight: Dp,
     modifier: Modifier = Modifier,
+    snug: Boolean = false,
 ) {
     // Show the thumbnail at once, then swap in a sharper decode of the real photo.
     val sharp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photoFile) {
@@ -307,14 +333,17 @@ private fun Preview(
         }
     }
     val aspect = photo.width.toFloat() / photo.height.toFloat()
-    Box(modifier.heightIn(max = maxHeight).padding(horizontal = 10.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
-        val card = RoundedCornerShape(18.dp)
+    Box(
+        modifier.heightIn(max = maxHeight).padding(horizontal = 10.dp, vertical = if (snug) 6.dp else 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val card = RoundedCornerShape(if (snug) 16.dp else 18.dp)
         Box(
             Modifier
                 .graphicsLayer { rotationZ = -2f }
                 .shadow(10.dp, card, clip = false)
                 .background(Color.White, card)
-                .padding(10.dp),
+                .padding(if (snug) 8.dp else 10.dp),
         ) {
             val frame = Modifier.aspectRatio(aspect).clip(RoundedCornerShape(10.dp)).cutLines(rows, cols)
             val bitmap = sharp
@@ -329,7 +358,7 @@ private fun Preview(
                 ThumbImage(thumbFile, frame, contentDescription = stringResource(R.string.cd_photo_preview), contentScale = ContentScale.Fit)
             }
             // A strip of sunny tape holding the snapshot.
-            Box(
+            if (!snug) Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .offset(y = (-20).dp)
@@ -373,12 +402,16 @@ private fun presetLook(p: Preset?): PresetLook = when (p) {
     null -> PresetLook(R.string.preset_custom, SheetColors.Custom, 0)
 }
 
-/** Six chunky tiles in two rows of three: the five presets, then Custom. */
+/**
+ * Six chunky tiles in two rows of three: the five presets, then Custom. On an upright phone they are short,
+ * with just the name and the piece count.
+ */
 @Composable
 private fun PresetTiles(
     selected: Preset?,
     counts: Map<Preset, Int>,
     compact: Boolean,
+    phone: Boolean,
     onPreset: (Preset) -> Unit,
     onCustom: () -> Unit,
 ) {
@@ -392,19 +425,23 @@ private fun PresetTiles(
                         selected = selected == p,
                         tint = look.tint,
                         onClick = { if (p == null) onCustom() else onPreset(p) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = if (phone) 60.dp else 0.dp),
+                        corner = if (phone) 16.dp else 20.dp,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = if (phone) 6.dp else 10.dp),
                     ) { c ->
-                        Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) {
+                        if (!phone) Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) {
                             if (p == null) IconBadge(R.drawable.ic_settings, 26.dp, 19.dp) else Spice(look.spice, c)
                         }
                         Text(
                             stringResource(look.name),
                             color = c,
-                            fontSize = if (compact) 15.sp else 17.sp,
+                            fontSize = if (phone) 16.sp else if (compact) 15.sp else 17.sp,
                             lineHeight = 21.sp,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
+                            // Big font sizes shrink the name to its narrow tile rather than cut it off.
+                            autoSize = if (phone) TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp) else null,
                         )
                         Text(
                             if (p == null) stringResource(R.string.preset_custom_hint)
@@ -414,7 +451,7 @@ private fun PresetTiles(
                             lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
+                            maxLines = if (phone) 2 else 1,
                         )
                     }
                 }
@@ -455,9 +492,11 @@ private fun styleTint(style: PieceStyle): Tint = when (style) {
  * Tile heights are fixed by their text (names one line, hints two), so nothing moves while the slider drags.
  */
 @Composable
-private fun StyleChooser(style: PieceStyle, compact: Boolean, onStyleChange: (PieceStyle) -> Unit) {
+private fun StyleChooser(style: PieceStyle, compact: Boolean, phone: Boolean, onStyleChange: (PieceStyle) -> Unit) {
     val all = PieceStyle.entries
-    if (compact) {
+    if (phone) {
+        PhoneStyleRow(style, onStyleChange)
+    } else if (compact) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min).selectableGroup(),
@@ -475,6 +514,52 @@ private fun StyleChooser(style: PieceStyle, compact: Boolean, onStyleChange: (Pi
     }
 }
 
+/**
+ * The upright phone's shapes: one row of small tiles running to the screen edge, sized so the last one in view
+ * is always cut off (showing there are more). The chosen shape is scrolled into view.
+ */
+@Composable
+private fun PhoneStyleRow(style: PieceStyle, onStyleChange: (PieceStyle) -> Unit) {
+    BoxWithConstraints(Modifier.bleedEnd(16.dp)) {
+        val gap = 8.dp
+        val peek = 0.25f
+        val density = LocalDensity.current
+        // Tiles widen with the font size so the names still fit.
+        val ideal = 86.dp * density.fontScale.coerceAtLeast(1f)
+        val whole = ((maxWidth - ideal * peek) / (ideal + gap)).roundToInt().coerceAtLeast(1)
+        val tileWidth = (maxWidth - gap * whole) / (whole + peek)
+        val scroll = rememberScrollState()
+        LaunchedEffect(style, tileWidth) {
+            with(density) {
+                val left = ((tileWidth + gap) * style.ordinal).roundToPx()
+                // The furthest and nearest scroll positions that still show the whole tile, with a neighbour peeking.
+                val most = left - (tileWidth * peek).roundToPx()
+                val least = left + (tileWidth * (1 + peek) + gap - maxWidth).roundToPx()
+                if (scroll.value > most) scroll.animateScrollTo(most.coerceAtLeast(0))
+                else if (scroll.value < least) scroll.animateScrollTo(least)
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(scroll).height(IntrinsicSize.Min).selectableGroup(),
+        ) {
+            PieceStyle.entries.forEach { s ->
+                StyleTile(s, style, true, Modifier.width(tileWidth).fillMaxHeight().heightIn(min = 100.dp), onStyleChange, small = true)
+            }
+        }
+    }
+}
+
+/** Lets a child run [extra] past its parent's end padding. */
+private fun Modifier.bleedEnd(extra: Dp) = layout { measurable, constraints ->
+    val width = constraints.maxWidth + extra.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.placeRelative(0, 0)
+    }
+}
+
+/** One shape. [small] (upright phones) is just the icon and name. */
 @Composable
 private fun StyleTile(
     value: PieceStyle,
@@ -482,23 +567,29 @@ private fun StyleTile(
     compact: Boolean,
     modifier: Modifier,
     onSelect: (PieceStyle) -> Unit,
+    small: Boolean = false,
 ) {
     ToyTile(
         selected = value == selected,
         tint = styleTint(value),
         onClick = { onSelect(value) },
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp),
+        corner = if (small) 18.dp else 20.dp,
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = if (small) 8.dp else 12.dp),
     ) { c ->
-        IconBadge(styleIcon(value), if (compact) 48.dp else 56.dp, if (compact) 34.dp else 40.dp)
+        IconBadge(
+            styleIcon(value),
+            if (small) 52.dp else if (compact) 48.dp else 56.dp,
+            if (small) 36.dp else if (compact) 34.dp else 40.dp,
+        )
         Spacer(Modifier.height(2.dp))
         Text(
             stringResource(styleName(value)), color = c, lineHeight = 21.sp,
             fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             // Long names ("Wavy ribbon") shrink to fit on one line instead of losing a word.
-            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 17.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = if (small) 14.sp else 17.sp),
         )
-        Text(
+        if (!small) Text(
             stringResource(styleHint(value)),
             color = c.copy(alpha = 0.9f),
             fontSize = 13.sp,
@@ -514,7 +605,7 @@ private fun StyleTile(
 
 /** The big gradient Start pill; it squashes when pressed and dims while the puzzle is being made. */
 @Composable
-private fun StartArea(creating: Boolean, failed: Boolean, onStart: () -> Unit) {
+private fun StartArea(phone: Boolean, creating: Boolean, failed: Boolean, onStart: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (failed) {
             Text(
@@ -530,7 +621,7 @@ private fun StartArea(creating: Boolean, failed: Boolean, onStart: () -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (isShortLandscape()) 60.dp else 76.dp)
+                .height(if (phone) 64.dp else if (isShortLandscape()) 60.dp else 76.dp)
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
@@ -554,16 +645,16 @@ private fun StartArea(creating: Boolean, failed: Boolean, onStart: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.sheet_starting), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 } else {
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(if (phone) 44.dp else 48.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         Icon(
                             iconPainter(R.drawable.ic_play),
                             contentDescription = null,
                             tint = Color.Unspecified,
-                            modifier = Modifier.size(34.dp).offset(x = 2.dp),
+                            modifier = Modifier.size(if (phone) 30.dp else 34.dp).offset(x = 2.dp),
                         )
                     }
                     Spacer(Modifier.width(14.dp))
-                    Text(stringResource(R.string.sheet_start), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.sheet_start), color = Color.White, fontSize = if (phone) 21.sp else 24.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

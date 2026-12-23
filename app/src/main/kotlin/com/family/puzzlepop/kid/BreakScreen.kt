@@ -2,7 +2,6 @@ package com.family.puzzlepop.kid
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.StateFlow
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -45,6 +44,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.FloatState
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
+import com.family.puzzlepop.PuzzlePopApp
+import com.family.puzzlepop.settings.KidSettings
+import com.family.puzzlepop.ui.isShortLandscape
+import com.family.puzzlepop.ui.popOnChange
 import com.family.puzzlepop.R
 import com.family.puzzlepop.play.formatElapsed
 import androidx.compose.foundation.Canvas
@@ -63,8 +81,9 @@ import com.family.puzzlepop.ui.iconPainter
 internal fun formatCountdown(ms: Long): String = formatElapsed(((ms.coerceAtLeast(0) + 999) / 1000) * 1000)
 
 /**
- * The calm full-screen break: a sleepy moon, "Time for a break!" and how long until play is back.
- * It covers whatever is below and swallows every touch; only the grown-up button works.
+ * The calm full-screen break: a sleepy moon in a ring that empties as the break passes, and stars that light up
+ * one by one, so a child can see how long is left without reading. It covers whatever is below and swallows
+ * every touch; only the grown-up button works.
  */
 @Composable
 fun BreakScreen(
@@ -75,17 +94,115 @@ fun BreakScreen(
     onLeaveKidMode: () -> Unit,
 ) {
     val nowEpochMs by now.collectAsState() // collected here so only this screen recomposes each second
-    TimeScreenFrame(
+    val context = LocalContext.current
+    val settingsFlow = remember { (context.applicationContext as PuzzlePopApp).container.settings.kidSettings }
+    val settings by settingsFlow.collectAsState(initial = KidSettings())
+    val progress = breakProgress(endsAtEpochMs, nowEpochMs, settings.breakMin)
+    val short = isShortLandscape()
+    SkyFrame(
         gradient = listOf(colorResource(R.color.icon_grape_light), colorResource(R.color.icon_sky_light)),
-        title = stringResource(R.string.time_break_title),
-        subtitle = stringResource(R.string.time_break_back, formatCountdown(endsAtEpochMs - nowEpochMs)),
         onAddTime = onAddTime,
         onEndBreak = onEndBreak,
         onLeaveKidMode = onLeaveKidMode,
+    ) { seconds ->
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val words: @Composable (Dp) -> Unit = { width ->
+                TimeTitle(stringResource(R.string.time_break_title), if (short) 34.sp else 46.sp)
+                BreakStars(progress.starsLit, min(64.dp, (width - STAR_GAP * (BREAK_STARS - 1)) / BREAK_STARS))
+                Text(
+                    stringResource(R.string.time_break_back, formatCountdown(endsAtEpochMs - nowEpochMs)),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    color = colorResource(R.color.icon_ink),
+                )
+            }
+            if (short) {
+                val ring = min(maxHeight - 32.dp, maxWidth * 0.4f)
+                val beside = maxWidth - ring - 80.dp
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    MoonRing(progress.fractionLeft, seconds, ring)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.widthIn(max = beside),
+                    ) { words(beside) }
+                }
+            } else {
+                // Room under the ring for the title, stars and time.
+                val ring = min(min(432.dp, maxWidth - 64.dp), max(240.dp, maxHeight - 260.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                ) {
+                    MoonRing(progress.fractionLeft, seconds, ring)
+                    words(this@BoxWithConstraints.maxWidth - 48.dp)
+                }
+            }
+        }
+    }
+}
+
+/** The moon inside a ring showing the [fractionLeft] of the break, clockwise from the top. */
+@Composable
+private fun MoonRing(fractionLeft: Float, seconds: FloatState, size: Dp) {
+    val color = colorResource(R.color.icon_grape)
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val width = this.size.width * 28f / 432f
+            val inset = this.size.width * 20f / 432f
+            val arc = Size(this.size.width - 2 * inset, this.size.height - 2 * inset)
+            drawCircle(Color.White, radius = arc.width / 2, alpha = 0.65f, style = Stroke(width))
+            drawArc(color, -90f, 360f * fractionLeft, useCenter = false, topLeft = Offset(inset, inset), size = arc, style = Stroke(width, cap = StrokeCap.Round))
+        }
+        SleepyMoon(seconds, size * (260f / 432f))
+    }
+}
+
+@Composable
+private fun SleepyMoon(seconds: FloatState, size: Dp) {
+    Icon(
+        iconPainter(R.drawable.ic_moon),
+        contentDescription = null,
+        tint = Color.Unspecified,
+        modifier = Modifier.size(size).idleBob(periodSeconds = 5.2f).sleepyZs { seconds.floatValue },
     )
 }
 
-/** Shared by [BreakScreen] and [DoneForTodayScreen]. [onEndBreak] null hides "End break". */
+/** [BREAK_STARS] outlined stars, the first [lit] of them gold; each pops as it lights. */
+@Composable
+private fun BreakStars(lit: Int, size: Dp) {
+    val label = stringResource(R.string.kid_break_stars_a11y, lit, BREAK_STARS)
+    val gold = colorResource(R.color.icon_sun)
+    val goldEdge = colorResource(R.color.icon_sun_dark)
+    val path = remember { PathParser().parsePathString(STAR_PATH).toPath() }
+    Row(horizontalArrangement = Arrangement.spacedBy(STAR_GAP), modifier = Modifier.semantics { contentDescription = label }) {
+        for (i in 0 until BREAK_STARS) {
+            val on = i < lit
+            Canvas(Modifier.size(size).popOnChange(on)) {
+                scale(this.size.width / 40f, pivot = Offset.Zero) {
+                    drawPath(path, if (on) gold else Color.White.copy(alpha = 0.6f))
+                    drawPath(path, if (on) goldEdge else STAR_OFF_EDGE, style = Stroke(2f, join = StrokeJoin.Round))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeTitle(text: String, size: TextUnit = 46.sp) {
+    Text(
+        text,
+        fontSize = size,
+        lineHeight = size * 1.15f,
+        fontWeight = FontWeight.ExtraBold,
+        textAlign = TextAlign.Center,
+        color = colorResource(R.color.icon_grape_dark),
+    )
+}
+
+/** A [SkyFrame] with the sleeping moon, a [title] and maybe a [subtitle]; used by [DoneForTodayScreen]. */
 @Composable
 internal fun TimeScreenFrame(
     gradient: List<Color>,
@@ -94,6 +211,39 @@ internal fun TimeScreenFrame(
     onAddTime: (Int) -> Unit,
     onEndBreak: (() -> Unit)?,
     onLeaveKidMode: () -> Unit,
+) {
+    SkyFrame(gradient, onAddTime, onEndBreak, onLeaveKidMode) { seconds ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 24.dp),
+        ) {
+            SleepyMoon(seconds, 240.dp)
+            TimeTitle(title)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = colorResource(R.color.icon_ink),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Shared by the break and done screens: the starry sky, the grown-up button and its options.
+ * [onEndBreak] null hides "End break". [content] gets the idle clock.
+ */
+@Composable
+private fun SkyFrame(
+    gradient: List<Color>,
+    onAddTime: (Int) -> Unit,
+    onEndBreak: (() -> Unit)?,
+    onLeaveKidMode: () -> Unit,
+    content: @Composable (seconds: FloatState) -> Unit,
 ) {
     BackHandler {}
     val seconds = rememberIdleSeconds()
@@ -105,44 +255,14 @@ internal fun TimeScreenFrame(
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
     ) {
         TwinklingStars({ seconds.floatValue }, Modifier.fillMaxSize())
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 48.dp, vertical = 24.dp),
-        ) {
-            Icon(
-                iconPainter(R.drawable.ic_moon),
-                contentDescription = null,
-                tint = Color.Unspecified,
-                modifier = Modifier.size(240.dp).idleBob(periodSeconds = 5.2f).sleepyZs { seconds.floatValue },
-            )
-            Text(
-                title,
-                fontSize = 46.sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-                color = colorResource(R.color.icon_grape_dark),
-            )
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    color = colorResource(R.color.icon_ink),
-                )
-            }
-        }
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { content(seconds) }
         var options by remember { mutableStateOf(false) }
         GrownUpButton(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(12.dp),
+                .padding(top = 12.dp, end = if (isShortLandscape()) 20.dp else 32.dp)
+                .grownUpChip(),
             onUnlocked = { options = true },
         )
         if (options) {
@@ -156,6 +276,9 @@ internal fun TimeScreenFrame(
     }
 }
 
+private val STAR_GAP = 14.dp
+private val STAR_OFF_EDGE = Color(0xFFA98FD8)
+private const val STAR_PATH = "M20 3 L25 14 L37 15 L28 23 L31 35 L20 29 L9 35 L12 23 L3 15 L15 14 Z"
 private const val STARS = 14
 private const val ZS = 3
 private const val Z_LIFE_S = 6f

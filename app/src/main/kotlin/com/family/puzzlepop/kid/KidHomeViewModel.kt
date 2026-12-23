@@ -40,6 +40,8 @@ data class KidHomeUi(
     val small: Int = 12,
     val medium: Int = 30,
     val big: Int = 48,
+    /** The grown-up's piece shape, for the cut lines on the size cards. */
+    val shape: KidShape = KidShape.CHUNKY,
     val creating: Boolean = false,
     val failed: Boolean = false,
 )
@@ -72,6 +74,7 @@ class KidHomeViewModel(
             small = s.minPieces,
             medium = (s.minPieces + s.maxPieces) / 2,
             big = s.maxPieces,
+            shape = s.kidShape,
             creating = busy,
             failed = fail,
         )
@@ -83,6 +86,9 @@ class KidHomeViewModel(
     val created = _created.receiveAsFlow()
 
     fun thumbFile(photo: PhotoEntity): File = photos.thumbFile(photo)
+
+    /** The full photo, for the places that show it too big for a thumbnail. */
+    fun photoFile(photo: PhotoEntity): File = photos.photoFile(photo)
 
     /** Makes a puzzle in the grown-up's chosen kid shape of [count] pieces, scattered on the table (no tray), and reports it on [created]. */
     fun start(photo: PhotoEntity, count: Int) {
@@ -100,14 +106,18 @@ class KidHomeViewModel(
             } catch (e: Throwable) {
                 Log.e(TAG, "creating kid puzzle failed", e)
                 failed.value = true
-            } finally {
                 creating.value = false
             }
         }
     }
 
-    fun clearFailure() {
+    /**
+     * Readies a freshly opened size picker. [creating] stays true after a success until then, so a late
+     * second tap on the old picker can't make another puzzle.
+     */
+    fun reset() {
         failed.value = false
+        creating.value = false
     }
 
     companion object {

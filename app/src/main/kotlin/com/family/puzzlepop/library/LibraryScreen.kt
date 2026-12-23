@@ -5,6 +5,20 @@ import com.family.puzzlepop.ui.isShortLandscape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -57,7 +71,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -127,7 +140,7 @@ fun LibraryScreen(onOpenPuzzle: (String) -> Unit, onStartKidMode: () -> Unit, on
     val compact = widthClass == WindowWidthSizeClass.Compact
     val expanded = widthClass == WindowWidthSizeClass.Expanded
     val short = isShortLandscape() // phone held sideways: every bit of height counts
-    val narrow = isNarrowPortrait() // phone held upright: both top buttons must fit in one row
+    val narrow = isNarrowPortrait() // phone held upright: the settings button drops its label
 
     val snackbar = remember { SnackbarHostState() }
     var sheetPhotoId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -196,48 +209,13 @@ fun LibraryScreen(onOpenPuzzle: (String) -> Unit, onStartKidMode: () -> Unit, on
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            Row(
-                Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background) // photos scroll under it
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val buttonHeight = if (short) 48.dp else 56.dp
-                val labelSize = if (short || narrow) 16.sp else 18.sp
-                if (short && !empty) {
-                    // The library's title moves up here, so the photos start higher.
-                    AppTitle(Modifier.weight(1f), small = true)
-                }
-                val settingsLabel = stringResource(R.string.settings_open)
-                FilledTonalButton(
-                    onClick = { unlockingSettings = true },
-                    modifier = Modifier.heightIn(min = buttonHeight).semantics { contentDescription = settingsLabel },
-                ) {
-                    Icon(iconPainter(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
-                    if (!narrow) {
-                        Spacer(Modifier.width(10.dp))
-                        Text(settingsLabel, fontSize = labelSize, fontWeight = FontWeight.Bold)
-                    }
-                }
-                FilledTonalButton(onClick = { startingKidMode = true }, modifier = Modifier.heightIn(min = buttonHeight)) {
-                    Icon(iconPainter(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.kid_start), fontSize = labelSize, fontWeight = FontWeight.Bold)
-                }
-            }
-        },
-        floatingActionButton = {
-            if (ui.loaded && !empty) {
-                ExtendedFloatingActionButton(
-                    onClick = startAddPhoto,
-                    icon = { Icon(iconPainter(R.drawable.ic_add_photo), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (short) 28.dp else 32.dp)) },
-                    text = { Text(stringResource(R.string.library_add_photo), fontSize = if (short) 16.sp else 18.sp, fontWeight = FontWeight.Bold) },
-                    modifier = Modifier.heightIn(min = if (short) 52.dp else 64.dp),
-                )
-            }
+            LibraryHeader(
+                compact = compact,
+                short = short,
+                narrow = narrow,
+                onSettings = { unlockingSettings = true },
+                onKidMode = { startingKidMode = true },
+            )
         },
     ) { inner ->
         when {
@@ -250,6 +228,7 @@ fun LibraryScreen(onOpenPuzzle: (String) -> Unit, onStartKidMode: () -> Unit, on
                 expanded = expanded,
                 short = short,
                 inner = inner,
+                onAddPhoto = startAddPhoto,
                 onOpenPhoto = { sheetPhotoId = it.id },
                 onOpenPuzzle = onOpenPuzzle,
                 onAskDelete = { menuPhotoId = it.id },
@@ -329,6 +308,44 @@ fun LibraryScreen(onOpenPuzzle: (String) -> Unit, onStartKidMode: () -> Unit, on
 private fun fileUri(context: android.content.Context, file: File) =
     FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
+/**
+ * The logo and both grown-up buttons, in one row where they fit. They wrap rather than clip on a phone,
+ * with large text or in a longer language.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LibraryHeader(compact: Boolean, short: Boolean, narrow: Boolean, onSettings: () -> Unit, onKidMode: () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background) // photos scroll under it
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(horizontal = if (compact || short) 16.dp else 32.dp)
+            .padding(top = if (compact || short) 4.dp else 16.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        val buttonHeight = if (short) 48.dp else 56.dp
+        val labelSize = if (short || narrow) 16.sp else 18.sp
+        AppTitle(Modifier.weight(1f).heightIn(min = buttonHeight), small = compact || short)
+        val settingsLabel = stringResource(R.string.settings_open)
+        FilledTonalButton(
+            onClick = onSettings,
+            modifier = Modifier.heightIn(min = buttonHeight).semantics { contentDescription = settingsLabel },
+        ) {
+            Icon(iconPainter(R.drawable.ic_settings), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+            if (!narrow) {
+                Spacer(Modifier.width(10.dp))
+                Text(settingsLabel, fontSize = labelSize, fontWeight = FontWeight.Bold)
+            }
+        }
+        FilledTonalButton(onClick = onKidMode, modifier = Modifier.heightIn(min = buttonHeight)) {
+            Icon(iconPainter(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.kid_start), fontSize = labelSize, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @Composable
 private fun LibraryGrid(
     ui: LibraryUi,
@@ -337,6 +354,7 @@ private fun LibraryGrid(
     expanded: Boolean,
     short: Boolean,
     inner: PaddingValues,
+    onAddPhoto: () -> Unit,
     onOpenPhoto: (PhotoEntity) -> Unit,
     onOpenPuzzle: (String) -> Unit,
     onAskDelete: (PhotoEntity) -> Unit,
@@ -348,21 +366,18 @@ private fun LibraryGrid(
     val now = remember(ui.inProgress) { System.currentTimeMillis() }
     LazyVerticalGrid(
         // Phones: ~2 columns. Tablets get bigger photos so a 12" screen is not mostly empty space.
-        // A phone held sideways gets smaller tiles so a whole row fits under the buttons.
+        // A phone held sideways gets smaller tiles so a whole row fits under the header.
         columns = GridCells.Adaptive(if (compact) 150.dp else if (short) 170.dp else if (expanded) 260.dp else 210.dp),
         contentPadding = PaddingValues(
             start = inner.calculateStartPadding(dir) + side,
             end = inner.calculateEndPadding(dir) + side,
-            top = inner.calculateTopPadding() + if (short) 4.dp else 12.dp,
-            bottom = inner.calculateBottomPadding() + if (short) 88.dp else 112.dp, // room for the Add photo button
+            top = inner.calculateTopPadding() + if (short) 4.dp else 8.dp,
+            bottom = inner.calculateBottomPadding() + if (short) 12.dp else 24.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalArrangement = Arrangement.spacedBy(gap),
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (!short) {
-            item(key = "header", span = { GridItemSpan(maxLineSpan) }) { AppTitle() }
-        }
         if (ui.importing) {
             item(key = "importing", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -376,30 +391,32 @@ private fun LibraryGrid(
                 SectionTitle(stringResource(R.string.library_keep_playing))
             }
             item(key = "continue-row", span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    items(ui.inProgress, key = { it.puzzle.id }) { item ->
-                        ContinueCard(
-                            item = item,
-                            thumb = vm.thumbFile(item.photo),
-                            now = now,
-                            width = if (compact || short) 170.dp else if (expanded) 320.dp else 240.dp,
-                            onClick = { onOpenPuzzle(item.puzzle.id) },
-                            onRemove = { onAskRemovePuzzle(item.puzzle.id) },
-                        )
+                BoxWithConstraints {
+                    // Three across a big tablet, two on a small one, and a peek of the next one on a phone.
+                    val cardWidth = when {
+                        maxWidth >= 840.dp -> (maxWidth - gap * 2) / 3
+                        maxWidth >= 600.dp -> (maxWidth - gap) / 2
+                        else -> minOf(maxWidth * 0.85f, 300.dp)
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        items(ui.inProgress, key = { it.puzzle.id }) { item ->
+                            ContinueCard(
+                                item = item,
+                                thumb = vm.thumbFile(item.photo),
+                                now = now,
+                                width = cardWidth,
+                                height = if (short) 88.dp else 112.dp,
+                                photoWidth = if (compact) 104.dp else if (short) 117.dp else 148.dp,
+                                onClick = { onOpenPuzzle(item.puzzle.id) },
+                                onRemove = { onAskRemovePuzzle(item.puzzle.id) },
+                            )
+                        }
                     }
                 }
             }
         }
-        item(key = "pick-title", span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(top = if (short) 0.dp else 8.dp)) {
-                SectionTitle(stringResource(R.string.library_pick_photo))
-                Text(
-                    stringResource(R.string.library_pick_hint),
-                    style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        item(key = "pick-title", span = { GridItemSpan(maxLineSpan) }) { PickTitle(short) }
+        item(key = "add") { AddPhotoTile(compact = compact || short, onClick = onAddPhoto) }
         items(ui.photos, key = { it.id }) { photo ->
             PhotoTile(
                 photo = photo,
@@ -414,9 +431,9 @@ private fun LibraryGrid(
     }
 }
 
-/** The puzzle-piece logo and app name: above the photos, or in the top bar on a phone held sideways. */
+/** The puzzle-piece logo and app name. */
 @Composable
-private fun AppTitle(modifier: Modifier = Modifier, small: Boolean = false) {
+private fun AppTitle(modifier: Modifier, small: Boolean) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (small) 8.dp else 12.dp)) {
         // Still until tapped: an open library should not keep drawing frames.
         TappableMascot(R.drawable.ic_puzzle_piece, Modifier.size(if (small) 32.dp else 40.dp), sway = false)
@@ -435,9 +452,76 @@ private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 
+/** "Pick a picture" with its how-to beside it, or under it when there is no room. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PickTitle(short: Boolean) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.alignByBaseline()) { SectionTitle(stringResource(R.string.library_pick_photo)) }
+        Text(
+            stringResource(R.string.library_pick_hint),
+            style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
+/** The first tile of the grid. A tile rather than a floating button, so it never covers a photo. */
+@Composable
+private fun AddPhotoTile(compact: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val outline = MaterialTheme.colorScheme.primary
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .fillMaxWidth()
+            .squish(interaction)
+            .aspectRatio(4f / 3f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .drawBehind {
+                val line = 3.dp.toPx()
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(line / 2, line / 2),
+                    size = Size(size.width - line, size.height - line),
+                    cornerRadius = CornerRadius(16.dp.toPx() - line / 2),
+                    style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 7.dp.toPx()))),
+                )
+            }
+            .clickable(interaction, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .padding(8.dp),
+    ) {
+        Icon(
+            iconPainter(R.drawable.ic_add_photo),
+            contentDescription = null,
+            tint = Color.Unspecified,
+            modifier = Modifier.size(if (compact) 56.dp else 88.dp),
+        )
+        Text(
+            stringResource(R.string.library_add_photo),
+            fontSize = if (compact) 16.sp else 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ContinueCard(item: ContinueItem, thumb: File, now: Long, width: Dp, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun ContinueCard(
+    item: ContinueItem,
+    thumb: File,
+    now: Long,
+    width: Dp,
+    height: Dp,
+    photoWidth: Dp,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     val time = relativeTime(item.puzzle.updatedAt, now)
     val a11y = stringResource(R.string.library_continue_a11y, item.puzzle.placedCount, item.puzzle.pieceCount, time)
@@ -445,28 +529,35 @@ private fun ContinueCard(item: ContinueItem, thumb: File, now: Long, width: Dp, 
     Box {
     Card(
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         modifier = Modifier
             .width(width)
             .squish(interaction)
+            .clip(RoundedCornerShape(16.dp))
             .semantics(mergeDescendants = true) { contentDescription = a11y }
             .combinedClickable(interaction, LocalIndication.current, onClick = onClick, onLongClick = { menuOpen = true }),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-            ThumbImage(thumb, Modifier.fillMaxSize())
-            LinearProgressIndicator(
-                progress = { item.puzzle.placedCount / item.puzzle.pieceCount.coerceAtLeast(1).toFloat() },
-                trackColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f),
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(min = 8.dp),
-            )
-        }
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text(
-                stringResource(R.string.play_pieces_placed, item.puzzle.placedCount, item.puzzle.pieceCount),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // At least [height] tall, and taller when large text needs it; the photo follows.
+        Row(Modifier.heightIn(min = height).height(IntrinsicSize.Min)) {
+            Box(Modifier.width(photoWidth).fillMaxHeight()) { ThumbImage(thumb, Modifier.matchParentSize()) }
+            Column(
+                Modifier.weight(1f).align(Alignment.CenterVertically).padding(horizontal = if (width < 340.dp) 12.dp else 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (height < 112.dp) 2.dp else 6.dp),
+            ) {
+                Text(
+                    stringResource(R.string.play_pieces_placed, item.puzzle.placedCount, item.puzzle.pieceCount),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinearProgressIndicator(
+                    progress = { item.puzzle.placedCount / item.puzzle.pieceCount.coerceAtLeast(1).toFloat() },
+                    trackColor = MaterialTheme.colorScheme.outlineVariant,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                )
+            }
         }
     }
     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -530,7 +621,10 @@ private fun PhotoTile(
                 )
                 .semantics { contentDescription = a11y },
         ) {
-            Box(Modifier.fillMaxSize()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // The label needs room beside the heart; a narrow tile (or large text) shows the star alone.
+                val heartSpace = if (photo.favorite) 52.dp else 0.dp
+                val kidLabelFits = maxWidth >= 72.dp + 96.dp * LocalDensity.current.fontScale + heartSpace
                 ThumbImage(thumb, Modifier.fillMaxSize())
                 if (bestMs != null) {
                     Row(
@@ -555,7 +649,7 @@ private fun PhotoTile(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
+                            .align(Alignment.TopStart) // the kid-mode badge has the other corner
                             .padding(8.dp)
                             .then(heartPop)
                             .size(36.dp)
@@ -570,6 +664,7 @@ private fun PhotoTile(
                         )
                     }
                 }
+                if (photo.kidApproved) KidBadge(kidLabelFits, Modifier.align(Alignment.TopEnd).padding(8.dp))
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -589,6 +684,25 @@ private fun PhotoTile(
                 onClick = { menuOpen = false; onDelete() },
             )
         }
+    }
+}
+
+/** Marks a picture that shows in kid mode. */
+@Composable
+private fun KidBadge(withLabel: Boolean, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.library_in_kid_mode)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .clearAndSetSemantics { contentDescription = label }
+            .heightIn(min = 44.dp)
+            .padding(start = 8.dp, end = if (withLabel) 14.dp else 8.dp),
+    ) {
+        Icon(iconPainter(R.drawable.ic_kid_mode), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(28.dp))
+        if (withLabel) Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1)
     }
 }
 

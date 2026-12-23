@@ -163,22 +163,16 @@
     <string name="settings_sitting">Limit each sitting</string>
     <string name="settings_daily">Limit each day</string>
     <string name="settings_break">Break length</string>
-    <string name="settings_finish">Let them finish if this many pieces are left</string>
     <string name="settings_finish_off">Off</string>
     <string name="settings_section_kid">Kid puzzles</string>
     <string name="settings_section_security">Security</string>
     <string name="settings_min_pieces">Smallest puzzle</string>
     <string name="settings_max_pieces">Biggest puzzle</string>
-    <string name="settings_nap_after">Screen naps after (black until a tap)</string>
     <string name="settings_real_sleep">Device sleeps after napping</string>
     <string name="settings_minutes">%1$d min</string>
     <string name="settings_pieces_n">%1$d pieces</string>
-    <string name="settings_always_kid">Always open in kid mode on this device</string>
     <string name="settings_change_pin">Change PIN</string>
     <string name="settings_pin_note">If you forget the PIN and this device has no screen lock, the only way back in is to clear the app\'s data, which erases everything.</string>
-    <string name="settings_pinning">How to set up screen pinning</string>
-    <string name="settings_less">Less</string>
-    <string name="settings_more">More</string>
     <string name="settings_fast_clock">Fast clock (testing): 1 second counts as 1 minute</string>
     <!-- Difficulty presets and options -->
     <string name="play_peek_left">Peek · %1$d left</string>
@@ -271,4 +265,19 @@
     <string name="about_licenses_body">PuzzlePop is built with these open-source libraries, all under the Apache License 2.0:</string>
     <string name="about_license_show">Show the Apache License 2.0</string>
     <string name="about_license_hide">Hide the license text</string>
+    <string name="kid_break_stars_a11y">%1$d of %2$d stars lit</string>
+    <string name="library_in_kid_mode">In kid mode</string>
+    <string name="settings_finish_short">Let them finish if few pieces are left</string>
+    <string name="settings_nap_title">Screen naps after</string>
+    <string name="settings_nap_note">Black until a tap</string>
+    <string name="settings_always_kid_short">Always open in kid mode</string>
+    <string name="settings_pin">PIN</string>
+    <string name="settings_pinning_title">Screen pinning</string>
+    <string name="settings_pinning_button">How to set up</string>
+    <string name="settings_section_sound">Sound and touch</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_sounds_note">Snaps, chimes and fanfare</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_less_of">Less: %1$s</string>
+    <string name="settings_more_of">More: %1$s</string>
 </resources>

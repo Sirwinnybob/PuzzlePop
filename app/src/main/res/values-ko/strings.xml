@@ -166,22 +166,16 @@
     <string name="settings_sitting">한 번에 놀 수 있는 시간 제한</string>
     <string name="settings_daily">하루 놀이 시간 제한</string>
     <string name="settings_break">쉬는 시간 길이</string>
-    <string name="settings_finish">남은 조각이 이 개수 이하이면 끝까지 하게 하기</string>
     <string name="settings_finish_off">끔</string>
     <string name="settings_section_kid">아이 퍼즐</string>
     <string name="settings_section_security">보안</string>
     <string name="settings_min_pieces">가장 작은 퍼즐</string>
     <string name="settings_max_pieces">가장 큰 퍼즐</string>
-    <string name="settings_nap_after">화면이 꺼지기까지 (터치하면 다시 켜져요)</string>
     <string name="settings_real_sleep">화면이 꺼진 뒤 기기가 잠들기까지</string>
     <string name="settings_minutes">%1$d분</string>
     <string name="settings_pieces_n">%1$d조각</string>
-    <string name="settings_always_kid">이 기기에서는 항상 아이 모드로 열기</string>
     <string name="settings_change_pin">PIN 바꾸기</string>
     <string name="settings_pin_note">PIN을 잊었는데 이 기기에 화면 잠금이 없다면, 앱 데이터를 지우는 방법뿐이며 모든 내용이 사라져요.</string>
-    <string name="settings_pinning">화면 고정 설정 방법</string>
-    <string name="settings_less">줄이기</string>
-    <string name="settings_more">늘리기</string>
     <string name="settings_fast_clock">빠른 시계(테스트): 1초를 1분으로 계산</string>
     <!-- Difficulty presets and options -->
     <string name="play_peek_left">살짝 보기 · %1$d번 남음</string>
@@ -274,4 +268,19 @@
     <string name="about_licenses_body">PuzzlePop은 다음 오픈소스 라이브러리로 만들어졌으며, 모두 Apache License 2.0을 따릅니다:</string>
     <string name="about_license_show">Apache License 2.0 보기</string>
     <string name="about_license_hide">라이선스 숨기기</string>
+    <string name="kid_break_stars_a11y">별 %2$d개 중 %1$d개 켜짐</string>
+    <string name="library_in_kid_mode">아이 모드</string>
+    <string name="settings_finish_short">남은 조각이 적으면 끝까지 하게 하기</string>
+    <string name="settings_nap_title">화면이 꺼지기까지</string>
+    <string name="settings_nap_note">터치하면 다시 켜져요</string>
+    <string name="settings_always_kid_short">항상 아이 모드로 열기</string>
+    <string name="settings_pin">PIN</string>
+    <string name="settings_pinning_title">화면 고정</string>
+    <string name="settings_pinning_button">설정 방법</string>
+    <string name="settings_section_sound">소리와 진동</string>
+    <string name="settings_sounds">소리</string>
+    <string name="settings_sounds_note">딱 맞는 소리, 종소리, 팡파르</string>
+    <string name="settings_vibration">진동</string>
+    <string name="settings_less_of">%1$s 줄이기</string>
+    <string name="settings_more_of">%1$s 늘리기</string>
 </resources>

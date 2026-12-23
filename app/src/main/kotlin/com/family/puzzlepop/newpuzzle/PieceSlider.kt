@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -65,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,8 +79,9 @@ import com.family.puzzlepop.ui.iconPainter
 import com.family.puzzlepop.ui.IconStyle
 import com.family.puzzlepop.ui.LocalIconStyle
 
+// The thumb, which is also the slider's height.
 private val ThumbSize = 64.dp
-private val TrackHeight = 64.dp
+private val SmallThumbSize = 48.dp
 private val BubbleWidth = 72.dp
 private val BubbleHeight = 38.dp
 
@@ -92,12 +95,49 @@ private val OutlineDirections: List<Pair<Float, Float>> = List(12) { k ->
  * The piece-count card: a big "154 pieces" label with the grid under it, then the slider between a
  * few-big-pieces button and a many-little-pieces button (each nudges one step). Every part has a fixed
  * height, so nothing moves while the slider is dragged.
+ *
+ * [oneRow] (upright phones) is just the count with a smaller slider beside it.
  */
 @Composable
-internal fun PieceCountPicker(stepIndex: Int, onStepChange: (Int) -> Unit, pieces: Int, rows: Int, cols: Int) {
+internal fun PieceCountPicker(
+    stepIndex: Int,
+    onStepChange: (Int) -> Unit,
+    pieces: Int,
+    rows: Int,
+    cols: Int,
+    oneRow: Boolean,
+) {
     val dark = isDarkSheet()
     val countText = stringResource(R.string.sheet_pieces_count, pieces)
     val stateText = stringResource(R.string.sheet_pieces_exact, pieces, rows, cols)
+    val slider: @Composable (Modifier, Dp) -> Unit = { modifier, thumb ->
+        PieceSlider(
+            stepIndex = stepIndex,
+            onStepChange = onStepChange,
+            bubbleText = pieces.toString(),
+            a11yLabel = stringResource(R.string.sheet_slider_a11y),
+            stateText = stateText,
+            thumbSize = thumb,
+            modifier = modifier,
+        )
+    }
+    if (oneRow) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            val style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Box {
+                // Holds room for the longest count, so the track doesn't shift under a dragging finger.
+                Text(
+                    stringResource(R.string.sheet_pieces_count, PieceSteps.counts.last()),
+                    style = style,
+                    maxLines = 1,
+                    modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+                )
+                Text(countText, style = style, color = SheetColors.Custom.onSoft(dark), maxLines = 1)
+            }
+            slider(Modifier.weight(1f), SmallThumbSize)
+        }
+        return
+    }
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -129,14 +169,7 @@ internal fun PieceCountPicker(stepIndex: Int, onStepChange: (Int) -> Unit, piece
             EndButton(R.drawable.ic_size_small, stringResource(R.string.sheet_fewer), SheetColors.Tiny, stepIndex > 0) {
                 onStepChange((stepIndex - 1).coerceAtLeast(0))
             }
-            PieceSlider(
-                stepIndex = stepIndex,
-                onStepChange = onStepChange,
-                bubbleText = pieces.toString(),
-                a11yLabel = stringResource(R.string.sheet_slider_a11y),
-                stateText = stateText,
-                modifier = Modifier.weight(1f).zIndex(1f),
-            )
+            slider(Modifier.weight(1f).zIndex(1f), ThumbSize)
             EndButton(R.drawable.ic_size_big, stringResource(R.string.sheet_more), SheetColors.Expert, stepIndex < PieceSteps.lastIndex) {
                 onStepChange((stepIndex + 1).coerceAtMost(PieceSteps.lastIndex))
             }
@@ -156,6 +189,7 @@ private fun PieceSlider(
     bubbleText: String,
     a11yLabel: String,
     stateText: String,
+    thumbSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val current by rememberUpdatedState(stepIndex)
@@ -193,10 +227,10 @@ private fun PieceSlider(
     }
     val face = rememberThumbFace()
     val density = LocalDensity.current
-    val thumbPx = with(density) { ThumbSize.toPx() }
+    val thumbPx = with(density) { thumbSize.toPx() }
     BoxWithConstraints(
         modifier
-            .height(TrackHeight)
+            .height(thumbSize)
             .clearAndSetSemantics {
                 contentDescription = a11yLabel
                 stateDescription = stateText
@@ -207,8 +241,8 @@ private fun PieceSlider(
                     true
                 }
             }
-            .pointerInput(Unit) {
-                val half = ThumbSize.toPx() / 2
+            .pointerInput(thumbSize) {
+                val half = thumbSize.toPx() / 2
                 fun moveTo(x: Float) {
                     val span = (size.width - 2 * half).coerceAtLeast(1f)
                     val i = PieceSteps.indexAt((x - half) / span)
@@ -246,7 +280,7 @@ private fun PieceSlider(
         // Track and notches; only redrawn (not recomposed) as the thumb moves.
         Spacer(
             Modifier.matchParentSize().drawWithCache {
-                val trackH = 20.dp.toPx()
+                val trackH = thumbSize.toPx() * 0.3125f // 20dp under the full-size thumb
                 val top = size.height / 2 - trackH / 2
                 val left = half - trackH / 2
                 val brush = Brush.horizontalGradient(SheetColors.Track, startX = left, endX = size.width - left)
@@ -272,7 +306,7 @@ private fun PieceSlider(
         Spacer(
             Modifier
                 .offset { IntOffset((fraction.value * span).roundToInt(), ((heightPx - thumbPx) / 2).roundToInt()) }
-                .size(ThumbSize)
+                .size(thumbSize)
                 .graphicsLayer {
                     rotationZ = tilt.value
                     scaleX = thumbScale.value
