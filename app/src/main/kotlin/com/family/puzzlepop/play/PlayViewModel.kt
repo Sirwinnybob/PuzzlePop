@@ -310,6 +310,10 @@ class PlayViewModel(
     private val sounds = SoundFx(appContext)
     private var bigParty = true
 
+    /** Whether a piece that locks or joins buzzes; the canvas does the buzzing. */
+    var vibration = true
+        private set
+
     // Saves run outside viewModelScope so leaving the screen can't cancel a write half-way. At most
     // one write is in flight; requests that arrive meanwhile coalesce into one more write afterwards.
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -337,6 +341,8 @@ class PlayViewModel(
             viewModelScope.launch { load() }
             viewModelScope.launch { settings.trayCollapsed.collect { _trayCollapsed.value = it } }
             viewModelScope.launch { settings.bigCelebration.collect { bigParty = it } }
+            viewModelScope.launch { settings.soundsOn.collect { sounds.enabled = it } }
+            viewModelScope.launch { settings.vibrationOn.collect { vibration = it } }
         }
     }
 
@@ -512,16 +518,15 @@ class PlayViewModel(
         onDrag(pieceId, startX - g.x(pieceId), startY - g.y(pieceId))
     }
 
-    /** Resolves a drop and plays its sound. The caller adds haptics and the bounce. */
+    /**
+     * Resolves a drop. A piece that locked or joined is home for the engine at once, but on screen it still
+     * slides there: the caller calls [onArrived] when it does, for the sound and everything that follows.
+     */
     fun onDrop(pieceId: Int, flung: Boolean = false): DropResult {
         val g = gameRef ?: return DropResult.NONE
         // A flung piece (kid mode: let go mid-swipe) just lands where it is: no lock, no join.
         val result = g.drop(pieceId, if (flung) 0f else tolerance)
-        when (result) {
-            DropResult.LOCKED -> sounds.snap()
-            DropResult.JOINED -> sounds.join()
-            DropResult.NONE -> Unit
-        }
+        if (result == DropResult.NONE) sounds.land()
         // The dropped group stays on the moving layer until its drop animation ends (the canvas then
         // bumps boardTick), so only a join, which moves and raises the neighbours already resting,
         // changes the resting layer now. Re-rendering it costs RenderThread ~25 ms at 1000 pieces.
@@ -532,9 +537,15 @@ class PlayViewModel(
             // Progress: take the highlight down and make the helper wait another full delay.
             clearHint()
             helperTimer.reset(SystemClock.uptimeMillis())
-            afterStructuralChange()
         }
         return result
+    }
+
+    /** The piece of a drop that ended in [result] (a lock or a join) has reached its place on screen. */
+    fun onArrived(result: DropResult) {
+        val g = gameRef ?: return
+        if (result == DropResult.LOCKED) sounds.snap(g.placedCount, g.layout.pieces.size) else sounds.join()
+        afterStructuralChange()
     }
 
     /**

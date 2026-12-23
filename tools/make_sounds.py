@@ -11,6 +11,7 @@ Writes 44.1 kHz 16-bit WAVs, mono unless noted, normalised to a -6 dBFS peak unl
               racing up, "ta-ta-ta TAA, TA ta-ta TAAAA", soft far-off fireworks over applause, then
               "ta-ta-ta TA!" and a last sprinkle of bells.
   tray.wav    50 ms soft, low click (a piece goes into the tray), quieter than the others
+  land.wav    80 ms muffled "tup" (a piece is put down without fitting), the quietest of all
   hint.wav    0.5 s soft two-note chime (the helper shows a piece and its spot)
 The two finish sounds' times are mirrored in app/.../play/Celebration.kt, so the show stays in step. Keep each
 under 1 MB of samples (5.9 s of stereo): Android's SoundPool cuts longer ones off.
@@ -76,6 +77,17 @@ def tray_click():
         t = i / RATE
         env = math.exp(-t / 0.008)
         buf.append(env * (math.sin(2 * math.pi * 700 * t) + 0.2 * math.sin(2 * math.pi * 1400 * t)))
+    return fade_edges(buf)
+
+
+def tup():
+    """A piece laid on felt: a low thud (260 falling to 150 Hz) with no overtones, so it never sounds like "wrong"."""
+    buf = []
+    phase = 0.0
+    for i in samples(0.080):
+        t = i / RATE
+        phase += 2 * math.pi * (150 + 110 * math.exp(-t / 0.012)) / RATE
+        buf.append(math.exp(-t / 0.018) * math.sin(phase))
     return fade_edges(buf)
 
 
@@ -440,6 +452,7 @@ def main():
     write(out / "finish.wav", finish_chime())
     write(out / "fanfare.wav", fanfare(), peak_db=-8)  # as loud to the ear as the others
     write(out / "tray.wav", tray_click(), peak_db=-12)
+    write(out / "land.wav", tup(), peak_db=-12)
     write(out / "hint.wav", chime())
 
 

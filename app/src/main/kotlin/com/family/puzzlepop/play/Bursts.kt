@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.family.puzzlepop.ui.drawStar
 import kotlin.math.cos
 import kotlin.math.sin
@@ -34,7 +35,8 @@ private const val LOCK_REACH = 80f
 private const val PUFF_REACH = 40f
 
 /**
- * The little celebrations on the board: stars and dots when a piece locks, a small puff when pieces join.
+ * The little celebrations on the board: a ring, stars and dots when a piece locks (reaching out past the hand
+ * that covers it), a small puff when pieces join.
  * A fixed pool made once, so nothing is allocated per particle. Centres are world positions, so a burst
  * follows the camera. The frame loop runs (in [scope]) only while a burst is alive.
  */
@@ -95,6 +97,9 @@ internal class Bursts(private val scope: CoroutineScope) {
             val n = count[s]
             val big = n == LOCK_PARTICLES
             val far = reach[s] * density
+            if (big) {
+                drawCircle(CONFETTI_COLORS[1], far * (0.35f + 0.65f * out), c, alpha = 0.8f * (1f - t) * (1f - t), style = Stroke(far * 0.07f * (1f - 0.6f * t)))
+            }
             for (k in 0 until n) {
                 val a = (k + 0.6f * jitter[k]) * 6.2832f / n
                 val d = far * out * (0.6f + 0.4f * jitter[(k + 5) % LOCK_PARTICLES])

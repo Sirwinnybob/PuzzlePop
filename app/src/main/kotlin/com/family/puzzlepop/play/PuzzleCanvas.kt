@@ -79,7 +79,7 @@ import kotlin.math.max
 import com.family.puzzlepop.ui.LocalIconStyle
 import com.family.puzzlepop.ui.styledIcon
 
-private const val TABLE_COLOR = 0xFFE6E2DC.toInt()
+private const val TABLE_COLOR = 0xFFD3CBBE.toInt()
 private const val BOARD_COLOR = 0xFFF4F1EC.toInt()
 private const val BOARD_OUTLINE_COLOR = 0x40000000
 private const val GHOST_ALPHA = 0.30f
@@ -89,6 +89,11 @@ private const val SHADOW_NEAR_ALPHA = 0.30f
 private const val SHADOW_FAR_ALPHA = 0.30f
 /** Shadow offset (down-right) at full lift, as a fraction of the smaller cell side. */
 private const val SHADOW_OFFSET_FRACTION = 0.015f
+/** Loose pieces lying on the table: a tight, faint contact shadow, up to this many of them (it doubles the drawing). */
+private const val REST_SHADOW_ALPHA = 0.32f
+private const val REST_SHADOW_MAX_PIECES = 250
+/** How strongly two pieces that join glow, next to a piece going home. */
+private const val JOIN_GLOW = 0.45f
 private const val GLOW_COLOR_RGB = 0x00FFC040
 private const val FIT_ANIM_NANOS = 220_000_000L
 
@@ -282,6 +287,7 @@ fun PuzzleCanvas(
     val masks = remember(rendered) { PieceMasks(bitmaps, rendered.scale, cellMin) }
     val drags = remember { DragSlots() }
     val bursts = remember { Bursts(scope) }
+    val centre = remember { FloatArray(2) }
     val lastLock = remember { floatArrayOf(boardW / 2, boardH / 2) } // where the newest piece went in (world)
     // Pointers that went down on a tray piece and haven't moved yet: grabX/grabY hold the down position (screen).
     val pendingTray = remember { DragSlots() }
@@ -292,6 +298,7 @@ fun PuzzleCanvas(
     // Kid mode magnet: a held group that rests (slowly, for a moment) within this world distance of home locks.
     val magnetRadius = opts.magnetRadius
     val rect = remember { RectF() }
+    val maskBox = remember { RectF() }
     val trayPaints = remember(density) { TrayPaints(density) }
     val localDensity = LocalDensity.current
     val navInsets = WindowInsets.navigationBars
@@ -389,7 +396,10 @@ fun PuzzleCanvas(
     }
 
     // Build every piece's shadow masks in the background once the puzzle is up.
-    LaunchedEffect(masks) { withContext(Dispatchers.Default) { masks.warmAll() } }
+    LaunchedEffect(masks) {
+        withContext(Dispatchers.Default) { masks.warmAll() }
+        if (n <= REST_SHADOW_MAX_PIECES) vm.boardTick.intValue++ // now the resting pieces can have their shadows
+    }
 
     /** Re-syncs [floating] with the lifts; true if any piece moved between the layers. */
     fun refreshFloating(): Boolean {
@@ -453,6 +463,7 @@ fun PuzzleCanvas(
             var v = 0f
             for (m in gm) {
                 val old = liftOf[m] ?: continue
+                old.arriveNow()
                 if (old.value > v) v = old.value
                 for (om in old.members) if (liftOf[om] === old) liftOf[om] = null
                 lifts.remove(old)
@@ -467,29 +478,56 @@ fun PuzzleCanvas(
         ensureLiftAnim()
     }
 
-    fun dropLift(p: Int, result: DropResult) {
-        val lf = liftOf[p] ?: return
-        lf.held = false
-        if (result == DropResult.LOCKED) {
-            var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
-            for (m in lf.members) {
-                l = minOf(l, game.x(m)); t = minOf(t, game.y(m))
-                r = maxOf(r, game.x(m) + boundsW[m]); b = maxOf(b, game.y(m) + boundsH[m])
-            }
-            lf.lock((l + r) / 2, (t + b) / 2)
-            bursts.lock((l + r) / 2, (t + b) / 2, kid)
-            lastLock[0] = (l + r) / 2
-            lastLock[1] = (t + b) / 2
-        } else {
-            lf.drop()
+    /** The centre of [lf]'s bounding box where the engine has it now, into [centre]. */
+    fun liftCentre(lf: Lift) {
+        var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+        for (m in lf.members) {
+            l = minOf(l, game.x(m)); t = minOf(t, game.y(m))
+            r = maxOf(r, game.x(m) + boundsW[m]); b = maxOf(b, game.y(m) + boundsH[m])
         }
-        // A join puffs at the dropped piece, next to the new seam.
-        if (result == DropResult.JOINED) bursts.join(game.x(p) + boundsW[p] / 2, game.y(p) + boundsH[p] / 2)
+        centre[0] = (l + r) / 2
+        centre[1] = (t + b) / 2
+    }
+
+    /** Haptics, burst, sound and progress, the moment a piece that fits reaches its place at ([x], [y]). */
+    fun arrive(result: DropResult, x: Float, y: Float) {
+        if (result == DropResult.LOCKED) {
+            if (vm.vibration) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            bursts.lock(x, y, kid)
+            lastLock[0] = x // before onArrived: the finish show starts from here
+            lastLock[1] = y
+        } else {
+            if (vm.vibration) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            bursts.join(x, y)
+        }
+        vm.onArrived(result)
+    }
+
+    fun dropLift(p: Int, result: DropResult) {
+        val lf = liftOf[p]
+        if (lf == null) {
+            if (result != DropResult.NONE) arrive(result, game.x(p) + boundsW[p] / 2, game.y(p) + boundsH[p] / 2)
+            return
+        }
+        lf.held = false
+        if (result == DropResult.NONE) {
+            lf.drop()
+        } else {
+            liftCentre(lf)
+            // A join puffs at the dropped piece, next to the new seam; a lock bursts from the whole group.
+            val lock = result == DropResult.LOCKED
+            val x = if (lock) centre[0] else game.x(p) + boundsW[p] / 2
+            val y = if (lock) centre[1] else game.y(p) + boundsH[p] / 2
+            lf.lock(centre[0], centre[1], if (lock) 1f else JOIN_GLOW) { arrive(result, x, y) }
+        }
         // A quick tap can release a lift before it ever animated: the piece then goes back to the resting
         // layer here, and onDrop doesn't re-record it, so do it now.
         if (refreshFloating()) vm.boardTick.intValue++
         ensureLiftAnim()
     }
+
+    // Leaving the screen (or turning it) mid-slide: the piece has arrived all the same.
+    DisposableEffect(vm) { onDispose { for (lf in lifts) lf.arriveNow() } }
 
     val pivot = remember { FloatArray(2) }
 
@@ -512,12 +550,36 @@ fun PuzzleCanvas(
         liftOf[p]?.rotateBy(TAP_TURN_DEG, pivot[0], pivot[1])
     }
 
-    /** [p]'s group just locked from [beforeDeg] (a few degrees off upright): ease the snap to 0 instead of popping. */
-    fun easeLockTurn(p: Int, beforeDeg: Float) {
-        val signed = if (beforeDeg > 180f) beforeDeg - 360f else beforeDeg
-        if (signed == 0f) return
-        groupPivot(p)
-        liftOf[p]?.rotateBy(-signed, pivot[0], pivot[1])
+    /**
+     * Lets go of [p]'s group: [settle] tidies its position, the engine resolves the drop, and the group is then
+     * drawn sliding (and, a few degrees off upright, turning) from where it was on screen to where it now is.
+     */
+    fun letGo(p: Int, flung: Boolean = false, settle: () -> Unit = {}) {
+        val lf = liftOf[p]
+        val scale = lf?.scale ?: 1f
+        if (lf != null) liftCentre(lf)
+        val oldX = centre[0]
+        val oldY = centre[1]
+        // The point the lifted group is scaled about: the finger until now, the group's centre once it fits.
+        val focusX = if (lf != null) game.x(lf.ref) + lf.fx else 0f
+        val focusY = if (lf != null) game.y(lf.ref) + lf.fy else 0f
+        val turned = game.rotation(p)
+        settle()
+        val result = traced("onDrop") { vm.onDrop(p, flung) }
+        traced("dropLift") { dropLift(p, result) }
+        if (lf == null) return
+        liftCentre(lf)
+        val newX = if (lf.fixedFocus) lf.cx else game.x(lf.ref) + lf.fx
+        val newY = if (lf.fixedFocus) lf.cy else game.y(lf.ref) + lf.fy
+        val dx = scale * (oldX - centre[0]) + (1f - scale) * (focusX - newX)
+        val dy = scale * (oldY - centre[1]) + (1f - scale) * (focusY - newY)
+        if (dx != 0f || dy != 0f) lf.slideFrom(dx, dy)
+        if (result == DropResult.LOCKED && turned != 0f) {
+            groupPivot(p)
+            lf.rotateBy(if (turned > 180f) 360f - turned else -turned, pivot[0], pivot[1])
+        }
+        if (refreshFloating()) vm.boardTick.intValue++
+        ensureLiftAnim()
     }
 
     /**
@@ -888,18 +950,11 @@ fun PuzzleCanvas(
                     if (tap) traced("tapRotate") { tapRotate(piece) }
                     // A single piece let go over the tray goes into it; anything else drops as usual.
                     if (at != null && overTray(at) && game.canStoreInTray(piece) && storeHeld(piece)) return
-                    if (at != null && overTray(at)) nudgeOutOfTray(piece)
-                    keepOnTable(piece)
-                    nudgeOutOfCard(piece)
-                    val before = game.rotation(piece)
-                    val result = traced("onDrop") { vm.onDrop(piece, flung) }
-                    when (result) {
-                        DropResult.LOCKED -> haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        DropResult.JOINED -> haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        DropResult.NONE -> Unit
+                    letGo(piece, flung) {
+                        if (at != null && overTray(at)) nudgeOutOfTray(piece)
+                        keepOnTable(piece)
+                        nudgeOutOfCard(piece)
                     }
-                    traced("dropLift") { dropLift(piece, result) }
-                    if (result == DropResult.LOCKED) easeLockTurn(piece, before)
                     // A join can have merged this group into one another finger still holds: re-sync its lift.
                     for (j in 0 until drags.size) liftGroup(drags.piece[j], drags.grabX[j], drags.grabY[j])
                 }
@@ -970,15 +1025,7 @@ fun PuzzleCanvas(
                     val p = twistPiece
                     if (p < 0) return
                     twistPiece = -1
-                    val before = game.rotation(p)
-                    val result = traced("onDrop") { vm.onDrop(p) }
-                    when (result) {
-                        DropResult.LOCKED -> haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        DropResult.JOINED -> haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        DropResult.NONE -> Unit
-                    }
-                    dropLift(p, result)
-                    if (result == DropResult.LOCKED) easeLockTurn(p, before)
+                    letGo(p)
                 }
 
                 fun handle(event: PointerEvent) {
@@ -1358,6 +1405,8 @@ fun PuzzleCanvas(
                     if (gm.size <= GLOW_MAX_PIECES) for (m in gm) hintHide[m] = true
                 }
                 val z = game.zOrder
+                masks.beginFrame()
+                val shadowOff = 1.2f * SHADOW_OFFSET_FRACTION * cellMin
                 // Locked pieces first, then loose ones bottom to top.
                 for (pass in 0..1) {
                     val wantLocked = pass == 0
@@ -1367,6 +1416,14 @@ fun PuzzleCanvas(
                         rect.set(game.x(id), game.y(id), game.x(id) + drawW[id], game.y(id) + drawH[id])
                         // Locked pieces are always upright; a turned loose piece turns about its centre.
                         val rot = game.rotation(id)
+                        val pm = if (wantLocked || n > REST_SHADOW_MAX_PIECES) null else masks.get(id)
+                        if (pm != null) {
+                            val sx = game.x(id) + shadowOff
+                            val sy = game.y(id) + 1.5f * shadowOff
+                            paints.shadow.alpha = (255 * REST_SHADOW_ALPHA).toInt()
+                            maskRect(maskBox, pm.nearOffX, pm.nearOffY, pm.nearW, pm.nearH, sx, sy, 1f, boundsW[id], boundsH[id])
+                            drawTurned(nc, pm.near, maskBox, paints.shadow, rot, sx + boundsW[id] / 2, sy + boundsH[id] / 2)
+                        }
                         if (rot != 0f) {
                             nc.save()
                             nc.rotate(rot, game.x(id) + boundsW[id] / 2, game.y(id) + boundsH[id] / 2)
@@ -1440,6 +1497,7 @@ fun PuzzleCanvas(
                     val fx = if (lf.fixedFocus) lf.cx else game.x(lf.ref) + lf.fx
                     val fy = if (lf.fixedFocus) lf.cy else game.y(lf.ref) + lf.fy
                     nc.save()
+                    nc.translate(lf.slideX, lf.slideY)
                     nc.scale(lf.scale, lf.scale, fx, fy)
                     if (lf.angleLag != 0f) nc.rotate(-lf.angleLag, lf.pivotX, lf.pivotY)
                     val mem = lf.members
@@ -1497,10 +1555,11 @@ fun PuzzleCanvas(
                         if (saved) nc.restore()
                         saved = false
                         cur = lf
-                        if (lf != null && (lf.scale != 1f || lf.angleLag != 0f)) {
+                        if (lf != null && (lf.scale != 1f || lf.angleLag != 0f || lf.slideX != 0f || lf.slideY != 0f)) {
                             val fx = if (lf.fixedFocus) lf.cx else game.x(lf.ref) + lf.fx
                             val fy = if (lf.fixedFocus) lf.cy else game.y(lf.ref) + lf.fy
                             nc.save()
+                            nc.translate(lf.slideX, lf.slideY)
                             nc.scale(lf.scale, lf.scale, fx, fy)
                             if (lf.angleLag != 0f) nc.rotate(-lf.angleLag, lf.pivotX, lf.pivotY)
                             saved = true

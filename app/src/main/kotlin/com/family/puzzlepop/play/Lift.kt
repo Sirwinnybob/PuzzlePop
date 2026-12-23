@@ -7,7 +7,8 @@ import kotlin.math.sin
 internal const val LIFT_SCALE = 0.06f
 private const val LIFT_UP_NANOS = 120_000_000L
 private const val DROP_NANOS = 180_000_000L
-private const val LOCK_SETTLE_NANOS = 80_000_000L
+/** A piece that locks or joins slides the last bit into place over this long; the click comes as it arrives. */
+private const val SLIDE_NANOS = 120_000_000L
 private const val PRESS_NANOS = 160_000_000L
 private const val GLOW_NANOS = 400_000_000L
 private const val PRESS_AMOUNT = 0.03f
@@ -43,8 +44,13 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
     var value = 0f
     /** Combined draw scale: lift (1.06x) times the lock press-in. */
     var scale = 1f
-    /** Warm glow strength 0..1 after a lock. */
+    /** Warm glow strength 0..1 after a lock (softer after a join). */
     var glow = 0f
+    /** The engine has the group in its new place already; it is drawn this far (world) from there, easing to 0. */
+    var slideX = 0f
+        private set
+    var slideY = 0f
+        private set
     var wasFloating = false
 
     /** Fixed scale centre (world) for a locked group; otherwise the finger point on [ref]. */
@@ -57,6 +63,11 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
     private var t0 = IDLE
     private var dur = LIFT_UP_NANOS
     private var lockT0 = IDLE
+    private var strength = 1f
+    private var slideFromX = 0f
+    private var slideFromY = 0f
+    private var slideT0 = IDLE
+    private var onArrive: (() -> Unit)? = null
 
     /**
      * Tap-to-rotate animation: the engine already holds the new angle; the group is drawn turned back by
@@ -71,9 +82,10 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
     private var lagFrom = 0f
     private var rotT0 = IDLE
 
-    val lockActive: Boolean get() = lockT0 != IDLE
-    val isFloating: Boolean get() = held || value != 0f || lockActive || rotT0 != IDLE
-    val isDone: Boolean get() = !held && value == 0f && t0 == IDLE && lockT0 == IDLE && rotT0 == IDLE
+    /** Sliding into place, or pressing in and glowing there. */
+    val lockActive: Boolean get() = lockT0 != IDLE || onArrive != null
+    val isFloating: Boolean get() = held || value != 0f || lockActive || rotT0 != IDLE || slideT0 != IDLE
+    val isDone: Boolean get() = !held && value == 0f && t0 == IDLE && !lockActive && rotT0 == IDLE && slideT0 == IDLE
 
     /** The engine just turned the group by [deltaDeg] about ([px], [py]): animate the turn on screen. */
     fun rotateBy(deltaDeg: Float, px: Float, py: Float) {
@@ -94,16 +106,43 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
         mode = MODE_DROP; from = value; t0 = -1L; dur = DROP_NANOS
     }
 
-    /** Dropped onto its home: settle quickly, then press in and glow. */
-    fun lock(centreX: Float, centreY: Float) {
+    /**
+     * Dropped where it fits, about its new centre ([centreX], [centreY]): slides in and settles, then calls
+     * [arrived], presses in and glows with [strength] (1 = locked home, less for a join).
+     */
+    fun lock(centreX: Float, centreY: Float, strength: Float, arrived: () -> Unit) {
         held = false
         fixedFocus = true; cx = centreX; cy = centreY
-        mode = MODE_LOCK; from = value; t0 = -1L; dur = LOCK_SETTLE_NANOS
-        lockT0 = -1L
+        mode = MODE_LOCK; from = value; t0 = -1L; dur = SLIDE_NANOS
+        this.strength = strength
+        onArrive = arrived
+    }
+
+    /** The engine moved the group; draw it ([dx], [dy]) (world) away from there and slide it in. */
+    fun slideFrom(dx: Float, dy: Float) {
+        slideFromX = dx; slideFromY = dy
+        slideX = dx; slideY = dy
+        slideT0 = -1L
+    }
+
+    /** Runs the arrival now if it is still to come: the lift is being thrown away before the slide ended. */
+    fun arriveNow() {
+        val arrived = onArrive ?: return
+        onArrive = null
+        arrived()
     }
 
     /** Advances to frame time [now]; true while something is still animating. */
     fun step(now: Long): Boolean {
+        if (slideT0 != IDLE) {
+            if (slideT0 < 0) slideT0 = now
+            val f = ((now - slideT0).toFloat() / SLIDE_NANOS).coerceIn(0f, 1f)
+            // Gathers speed and is still moving when it lands, like something pulled in by a magnet.
+            val left = 1f - f * f * (2f - f)
+            slideX = slideFromX * left
+            slideY = slideFromY * left
+            if (f >= 1f) slideT0 = IDLE
+        }
         if (t0 != IDLE) {
             if (t0 < 0) t0 = now
             val f = ((now - t0).toFloat() / dur).coerceIn(0f, 1f)
@@ -115,18 +154,21 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
             if (f >= 1f) {
                 value = if (mode == MODE_UP) 1f else 0f
                 t0 = IDLE
+                if (onArrive != null) {
+                    lockT0 = now
+                    arriveNow()
+                }
             }
         }
         var press = 1f
         glow = 0f
         if (lockT0 != IDLE) {
-            if (lockT0 < 0) lockT0 = now
             val t = now - lockT0
             if (t >= GLOW_NANOS) {
                 lockT0 = IDLE
             } else {
-                if (t < PRESS_NANOS) press = 1f - PRESS_AMOUNT * sin(PI.toFloat() * t / PRESS_NANOS)
-                glow = (1f - t.toFloat() / GLOW_NANOS).pow(1.5f)
+                if (t < PRESS_NANOS) press = 1f - PRESS_AMOUNT * strength * sin(PI.toFloat() * t / PRESS_NANOS)
+                glow = strength * (1f - t.toFloat() / GLOW_NANOS).pow(1.5f)
             }
         }
         scale = (1f + LIFT_SCALE * value) * press
@@ -139,7 +181,7 @@ internal class Lift(val members: IntArray, ref: Int, fx: Float, fy: Float) {
                 rotT0 = IDLE
             }
         }
-        return t0 != IDLE || lockT0 != IDLE || rotT0 != IDLE
+        return t0 != IDLE || lockT0 != IDLE || rotT0 != IDLE || slideT0 != IDLE
     }
 
     private fun smooth(q: Float) = q * q * (3f - 2f * q)

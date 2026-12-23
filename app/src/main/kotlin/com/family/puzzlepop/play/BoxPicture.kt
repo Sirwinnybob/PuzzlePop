@@ -170,7 +170,7 @@ fun BoxPicture(
                         .clickable { onHide() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val ink = colors.onPrimaryContainer
+                    val ink = Color(0xFF3B3252) // on the white circle, whatever the theme
                     Canvas(Modifier.size(12.dp)) {
                         val sw = 2.5.dp.toPx()
                         drawLine(ink, Offset(0f, 0f), Offset(size.width, size.height), sw, StrokeCap.Round)
