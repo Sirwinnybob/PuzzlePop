@@ -258,6 +258,7 @@ class DrawViewModel(
     fun newPaper() {
         if (busy) return
         save()
+        session = null // it is stored; its pictures and undo steps needn't wait for the next paper
         sounds.pick()
         stage = DrawStage.PAPERS
         handle[KEY_ID] = null
@@ -292,6 +293,7 @@ class DrawViewModel(
             return lastSave
         }
         stored = true
+        handle[KEY_ID] = mine.id // now: when the app goes to the background, its state is kept before the save is done
         val saving = drawings.save(mine, s.drawing(), s.picture(), paperPhoto)
         lastSave = saving
         viewModelScope.launch {
