@@ -54,6 +54,7 @@ import com.family.puzzlepop.engine.draw.StrokeOp
 import com.family.puzzlepop.engine.draw.replayWeight
 import com.family.puzzlepop.kid.BackPill
 import com.family.puzzlepop.play.Confetti
+import com.family.puzzlepop.ui.Mascot
 import com.family.puzzlepop.ui.iconPainter
 import com.family.puzzlepop.ui.isShortLandscape
 import com.family.puzzlepop.ui.squish
@@ -85,7 +86,8 @@ internal fun FinishedDrawing(vm: DrawViewModel, session: DrawingSession, onHome:
             // Big enough to be the thing to press; the two small ones sit under it.
             val big = if (landscape) min(352.dp, min(maxWidth * 0.27f, maxHeight * 0.62f)) else min(300.dp, min(maxWidth * 0.5f, maxHeight * 0.25f))
             val buttons = @Composable {
-                PictureButton(R.drawable.ic_puzzle_piece, R.string.draw_make_puzzle, Ink.GRAPE, big, vm::makePuzzle)
+                // The mascot itself, waving to be picked.
+                PictureButton(R.string.draw_make_puzzle, Ink.GRAPE, big, vm::makePuzzle) { Mascot(it, greets = true) }
                 val small = @Composable {
                     PictureButton(R.drawable.ic_play_again, R.string.draw_watch_again, Ink.LEAF, big * 0.466f) { run++ }
                     PictureButton(R.drawable.ic_crayon, R.string.draw_keep_drawing, Ink.CORAL, big * 0.466f, vm::keepDrawing)
@@ -192,7 +194,12 @@ private class Replay(private val painting: Painting, private val ops: List<DrawO
 }
 
 @Composable
-private fun PictureButton(@DrawableRes icon: Int, label: Int, hue: Ink, size: Dp, onClick: () -> Unit) {
+private fun PictureButton(@DrawableRes icon: Int, label: Int, hue: Ink, size: Dp, onClick: () -> Unit) =
+    PictureButton(label, hue, size, onClick) { Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = it) }
+
+/** [picture] gets the modifier that sizes it. */
+@Composable
+private fun PictureButton(label: Int, hue: Ink, size: Dp, onClick: () -> Unit, picture: @Composable (Modifier) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(size * if (size > 200.dp) 0.115f else 0.2f)
     val name = stringResource(label)
@@ -207,6 +214,6 @@ private fun PictureButton(@DrawableRes icon: Int, label: Int, hue: Ink, size: Dp
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(size * 0.65f))
+        picture(Modifier.size(size * 0.65f))
     }
 }
