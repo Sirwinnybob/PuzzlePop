@@ -16,7 +16,6 @@ import com.family.puzzlepop.BuildConfig
 import com.family.puzzlepop.data.PhotoRepository
 import com.family.puzzlepop.data.PuzzleRepository
 import com.family.puzzlepop.data.decodeSampled
-import com.family.puzzlepop.engine.Box
 import com.family.puzzlepop.engine.Pt
 import com.family.puzzlepop.engine.PuzzleGenerator
 import com.family.puzzlepop.engine.PuzzleLayout
@@ -100,6 +99,8 @@ class PlayViewModel(
      * [attachEphemeral]; with no stored save, every save path ([saveNow] and friends) returns at once.
      */
     private val ephemeral: Boolean = false,
+    /** The free table's shape on this screen, given whether the tray is open. */
+    private val playAspect: (Boolean) -> Float,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(PlayUi())
@@ -256,10 +257,6 @@ class PlayViewModel(
     /** The live game; only valid once [PlayUi.rendered] is non-null. Read by the canvas every frame. */
     val game: PuzzleGame get() = checkNotNull(gameRef) { "puzzle not loaded yet" }
 
-    /** The base table ([tableFor]); the canvas grows it to fill the screen. Valid once loaded. */
-    var table: Box = Box(0f, 0f, 1f, 1f)
-        private set
-
     /** Bumped on every piece move; read only inside draw lambdas, so a move invalidates drawing only. */
     val moveTick = mutableIntStateOf(0)
 
@@ -304,7 +301,10 @@ class PlayViewModel(
 
     private val _trayCollapsed = MutableStateFlow(false)
 
-    /** The tray is folded down to its handle. Remembered across puzzles and restarts. */
+    /**
+     * The tray is folded down to its handle. An empty tray folds itself away; the choice for a tray with
+     * pieces in it is remembered across puzzles, but a puzzle that starts in the tray starts with it open.
+     */
     val trayCollapsed: StateFlow<Boolean> = _trayCollapsed.asStateFlow()
 
     private val sounds = SoundFx(appContext)
@@ -339,7 +339,6 @@ class PlayViewModel(
     init {
         if (!ephemeral) {
             viewModelScope.launch { load() }
-            viewModelScope.launch { settings.trayCollapsed.collect { _trayCollapsed.value = it } }
             viewModelScope.launch { settings.bigCelebration.collect { bigParty = it } }
             viewModelScope.launch { settings.soundsOn.collect { sounds.enabled = it } }
             viewModelScope.launch { settings.vibrationOn.collect { vibration = it } }
@@ -357,7 +356,6 @@ class PlayViewModel(
         val layout = game.layout
         for (piece in rendered.pieces) piece.asAndroidBitmap().setHasMipMap(true)
         rendered.ghost.asAndroidBitmap().setHasMipMap(true)
-        table = tableFor(layout)
         _options.value = effectiveOptions(PlayOptions(), false, com.family.puzzlepop.settings.KidSettings(), layout)
         pieceColorGroup = rendered.colorGroup
         pieceIsEdge = BooleanArray(layout.pieces.size) { layout.pieces[it].isEdge }
@@ -427,7 +425,6 @@ class PlayViewModel(
         saved = save
         savedElapsed = game.elapsed
         _boxPos.value = save.boxPos
-        table = tableFor(layout, kid)
         val kidSettings = settings.kidSettings.first()
         val eff = effectiveOptions(save.options, kid, kidSettings, layout)
         _options.value = eff
@@ -445,13 +442,18 @@ class PlayViewModel(
         var emptiedTray = false
         if (kid && game.trayPieces.isNotEmpty()) {
             val before = game.trayPieces.size
-            val scattered = PuzzleGame.newGame(layout, table, save.spec.seed)
+            val scattered = PuzzleGame.newGame(layout, tableFor(layout, kid, playAspect(false)), save.spec.seed)
             for (id in game.trayPieces.toList()) game.takeFromTray(id, scattered.x(id), scattered.y(id))
             emptiedTray = game.trayPieces.size < before // only a real move needs a save
         }
         // A kid never sees rotated pieces: stand them all up (a real change is saved).
         if (kid && game.uprightAllForKid()) emptiedTray = true
         trayChanged()
+        _trayCollapsed.value = when {
+            game.trayPieces.isEmpty() -> true
+            game.moveCount == 0 -> false
+            else -> settings.trayCollapsed.first()
+        }
         refreshPeeksLeft()
         if (isResumed && !game.isComplete) resumedAt = SystemClock.uptimeMillis()
         if (emptiedTray) markChanged()
@@ -533,6 +535,9 @@ class PlayViewModel(
         if (result == DropResult.JOINED) boardTick.intValue++
         moveTick.intValue++
         markChanged()
+        // The last piece came out of the tray and is down: tuck the tray away (now, not under the moving finger).
+        if (trayEmptied && g.trayPieces.isEmpty()) _trayCollapsed.value = true
+        trayEmptied = false
         if (result != DropResult.NONE) {
             // Progress: take the highlight down and make the helper wait another full delay.
             clearHint()
@@ -571,6 +576,7 @@ class PlayViewModel(
         val g = gameRef ?: return
         if (!g.isInTray(pieceId)) return
         g.takeFromTray(pieceId, worldX, worldY)
+        if (g.trayPieces.isEmpty()) trayEmptied = true
         trayChanged()
         markChanged()
     }
@@ -586,6 +592,8 @@ class PlayViewModel(
         _traySortByColor.value = v
         trayTick.intValue++
     }
+
+    private var trayEmptied = false
 
     fun setTrayCollapsed(v: Boolean) {
         _trayCollapsed.value = v
@@ -805,9 +813,9 @@ class PlayViewModel(
                     val k = settings.kidSettings.first()
                     val count = s.spec.targetCount.coerceIn(k.minPieces, max(k.minPieces, k.maxPieces))
                     val spec = PuzzleSpec(s.spec.imageWidth, s.spec.imageHeight, count, k.kidShape.resolve(Random.Default), seed)
-                    createPuzzle(puzzles, s.photoId, spec, PlayOptions(helper = true, boxPicture = true), kid = true)
+                    createPuzzle(puzzles, s.photoId, spec, PlayOptions(helper = true, boxPicture = true), kid = true, aspect = playAspect(false))
                 } else {
-                    createPuzzle(puzzles, s.photoId, s.spec.copy(seed = seed), s.options)
+                    createPuzzle(puzzles, s.photoId, s.spec.copy(seed = seed), s.options, aspect = playAspect(s.options.startInTray))
                 }
                 _newPuzzle.send(id)
             } catch (e: CancellationException) {
@@ -901,6 +909,7 @@ class PlayViewModel(
                     PlayViewModel(
                         "speedtest", container.photoRepository, container.puzzleRepository, container.settings, container.bests,
                         context.applicationContext, kid = false, ephemeral = true,
+                        playAspect = { container.playAspect(kid = false, tray = it) },
                     )
                 }
             }
@@ -911,6 +920,7 @@ class PlayViewModel(
                     PlayViewModel(
                         puzzleId, container.photoRepository, container.puzzleRepository, container.settings, container.bests,
                         context.applicationContext, kid,
+                        playAspect = { container.playAspect(kid, tray = it) },
                     )
                 }
             }

@@ -280,4 +280,7 @@
     <string name="settings_vibration">Vibration</string>
     <string name="settings_less_of">Less: %1$s</string>
     <string name="settings_more_of">More: %1$s</string>
+    <string name="play_peek_hold_a11y">Hold to see the whole picture</string>
+    <string name="tray_label_filter">Filter</string>
+    <string name="tray_label_count">Tray %1$d</string>
 </resources>

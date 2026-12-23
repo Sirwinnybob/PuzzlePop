@@ -377,34 +377,8 @@ class PuzzleGame(val layout: PuzzleLayout, state: GameState) {
             rotation: RotationMode = RotationMode.OFF,
         ): PuzzleGame {
             val rng = SplitMix64(seed)
-            val boardW = layout.spec.imageWidth.toFloat()
-            val boardH = layout.spec.imageHeight.toFloat()
             val n = layout.pieces.size
-            val positions = ArrayList<Pt>(n)
-            for (piece in layout.pieces) {
-                val w = piece.bounds.width
-                val h = piece.bounds.height
-                // Rectangles of feasible top-left positions: left, right, above, below the board.
-                val regions = listOf(
-                    Box(table.left, table.top, min(-w, table.right - w), table.bottom - h),
-                    Box(maxOf(boardW, table.left), table.top, table.right - w, table.bottom - h),
-                    Box(table.left, table.top, table.right - w, min(-h, table.bottom - h)),
-                    Box(table.left, maxOf(boardH, table.top), table.right - w, table.bottom - h),
-                ).filter { it.right >= it.left && it.bottom >= it.top }
-                require(regions.isNotEmpty()) { "table has no room outside the board for piece ${piece.id}" }
-                val areas = regions.map { (it.width.toDouble() + 1.0) * (it.height.toDouble() + 1.0) }
-                var pick = rng.nextDouble() * areas.sum()
-                var idx = 0
-                while (idx < regions.size - 1 && pick >= areas[idx]) {
-                    pick -= areas[idx]
-                    idx++
-                }
-                val r = regions[idx]
-                positions += Pt(
-                    r.left + rng.nextFloat() * r.width,
-                    r.top + rng.nextFloat() * r.height,
-                )
-            }
+            val positions = scatter(layout, table, rng)
             val order = (0 until n).toMutableList()
             for (i in n - 1 downTo 1) { // Fisher-Yates with the engine's own PRNG
                 val j = rng.nextInt(i + 1)
@@ -427,6 +401,79 @@ class PuzzleGame(val layout: PuzzleLayout, state: GameState) {
                     tray = if (startInTray) shuffledIds(n, seed xor 0x7A7L) else emptyList(),
                 ),
             )
+        }
+
+        /** The free strips around the board, cut two ways: full-height sides, or full-width top and bottom. */
+        private fun strips(layout: PuzzleLayout, t: Box): List<List<Box>> {
+            val w = layout.spec.imageWidth.toFloat()
+            val h = layout.spec.imageHeight.toFloat()
+            return listOf(
+                listOf(Box(t.left, t.top, 0f, t.bottom), Box(w, t.top, t.right, t.bottom), Box(0f, t.top, w, 0f), Box(0f, h, w, t.bottom)),
+                listOf(Box(t.left, t.top, t.right, 0f), Box(t.left, h, t.right, t.bottom), Box(t.left, 0f, 0f, h), Box(w, 0f, t.right, h)),
+            )
+        }
+
+        /** Columns and rows of cells of [spacing] times the biggest piece ([pw] x [ph]) in [strip]; none if a piece doesn't fit. */
+        private fun cells(strip: Box, pw: Float, ph: Float, spacing: Float): Pair<Int, Int> =
+            if (strip.width < pw || strip.height < ph) 0 to 0
+            else (strip.width / (spacing * pw) + 1e-3f).toInt() to (strip.height / (spacing * ph) + 1e-3f).toInt()
+
+        private fun count(strips: List<Box>, pw: Float, ph: Float, spacing: Float): Int =
+            strips.sumOf { s -> cells(s, pw, ph, spacing).let { (c, r) -> c * r } }
+
+        /**
+         * How many pieces can lie around the board on [table], each with a cell of [spacing] times the biggest
+         * piece's size to itself (1 = side by side without overlapping).
+         */
+        fun scatterRoom(layout: PuzzleLayout, table: Box, spacing: Float): Int {
+            val pw = layout.pieces.maxOf { it.bounds.width }
+            val ph = layout.pieces.maxOf { it.bounds.height }
+            return strips(layout, table).maxOf { count(it, pw, ph, spacing) }
+        }
+
+        /**
+         * Lays the pieces around the board with no piles: every piece gets a random cell of its own, the cells as
+         * big as the table allows, and lies somewhere inside it. On a crowded table neighbours overlap evenly.
+         */
+        private fun scatter(layout: PuzzleLayout, table: Box, rng: SplitMix64): List<Pt> {
+            val n = layout.pieces.size
+            val pw = layout.pieces.maxOf { it.bounds.width }
+            val ph = layout.pieces.maxOf { it.bounds.height }
+            val cuts = strips(layout, table)
+            require(cuts.any { count(it, pw, ph, 1f) > 0 }) { "table has no room outside the board" }
+            var spacing = 2f
+            while (cuts.maxOf { count(it, pw, ph, spacing) } < n) spacing *= 0.97f
+            val cut = cuts.maxBy { count(it, pw, ph, spacing) }
+            // Each cell with the strip it is in, which the piece must not leave (it would cover the board).
+            val spots = ArrayList<Pair<Box, Box>>()
+            for (strip in cut) {
+                val (cols, rows) = cells(strip, pw, ph, spacing)
+                if (cols == 0 || rows == 0) continue
+                val cw = strip.width / cols
+                val ch = strip.height / rows
+                for (r in 0 until rows) for (c in 0 until cols) {
+                    val l = strip.left + c * cw
+                    val t = strip.top + r * ch
+                    spots += Box(l, t, l + cw, t + ch) to strip
+                }
+            }
+            for (i in spots.size - 1 downTo 1) {
+                val j = rng.nextInt(i + 1)
+                val t = spots[i]; spots[i] = spots[j]; spots[j] = t
+            }
+            fun place(cellFrom: Float, cellSize: Float, size: Float, from: Float, to: Float): Float {
+                val play = maxOf(cellSize - size, 0.2f * size)
+                val at = cellFrom + (cellSize - size) / 2 + (rng.nextFloat() - 0.5f) * play
+                return at.coerceIn(from, to - size)
+            }
+            return List(n) { i ->
+                val (cell, strip) = spots[i]
+                val b = layout.pieces[i].bounds
+                Pt(
+                    place(cell.left, cell.width, b.width, strip.left, strip.right),
+                    place(cell.top, cell.height, b.height, strip.top, strip.bottom),
+                )
+            }
         }
 
         /** Ids 0 until [n] in a deterministic shuffled order (Fisher-Yates with the engine's PRNG). */

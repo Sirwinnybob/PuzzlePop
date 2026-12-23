@@ -283,4 +283,7 @@
     <string name="settings_vibration">진동</string>
     <string name="settings_less_of">%1$s 줄이기</string>
     <string name="settings_more_of">%1$s 늘리기</string>
+    <string name="play_peek_hold_a11y">누르고 있으면 전체 그림이 보여요</string>
+    <string name="tray_label_filter">필터</string>
+    <string name="tray_label_count">상자 %1$d</string>
 </resources>

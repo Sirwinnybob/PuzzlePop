@@ -50,6 +50,8 @@ class KidHomeViewModel(
     private val photos: PhotoRepository,
     private val puzzles: PuzzleRepository,
     private val settings: SettingsRepository,
+    /** The free table's shape on this screen. */
+    private val playAspect: () -> Float,
 ) : ViewModel() {
 
     private val creating = MutableStateFlow(false)
@@ -100,7 +102,7 @@ class KidHomeViewModel(
                 // Resolved once, with a fresh random (not the puzzle seed); the spec stores the result.
                 val style = settings.kidSettings.first().kidShape.resolve(Random.Default)
                 val spec = PuzzleSpec(photo.width, photo.height, count, style, System.nanoTime())
-                _created.send(createPuzzle(puzzles, photo.id, spec, PlayOptions(helper = true, boxPicture = true), kid = true))
+                _created.send(createPuzzle(puzzles, photo.id, spec, PlayOptions(helper = true, boxPicture = true), kid = true, aspect = playAspect()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -124,7 +126,7 @@ class KidHomeViewModel(
         private const val TAG = "PuzzlePopKidHome"
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { KidHomeViewModel(container.photoRepository, container.puzzleRepository, container.settings) }
+            initializer { KidHomeViewModel(container.photoRepository, container.puzzleRepository, container.settings) { container.playAspect(kid = true) } }
         }
     }
 }

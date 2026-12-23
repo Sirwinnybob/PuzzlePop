@@ -33,6 +33,8 @@ data class LastCustom(val options: PlayOptions, val count: Int? = null, val styl
 class NewPuzzleViewModel(
     private val puzzles: PuzzleRepository,
     private val settings: SettingsRepository,
+    /** The free table's shape on this screen, given whether the tray starts open. */
+    private val playAspect: (Boolean) -> Float,
 ) : ViewModel() {
 
     /** The preset chip used last time ("CUSTOM", a Preset name) or null; read once when the sheet opens. */
@@ -72,7 +74,7 @@ class NewPuzzleViewModel(
                 val spec = PuzzleSpec(photo.width, photo.height, targetCount, style, System.nanoTime())
                 settings.setLastPreset(options.preset?.name ?: "CUSTOM")
                 if (options.preset == null) settings.setLastCustom(json.encodeToString(LastCustom(options, targetCount, style)))
-                _created.send(createPuzzle(puzzles, photo.id, spec, options))
+                _created.send(createPuzzle(puzzles, photo.id, spec, options, aspect = playAspect(options.startInTray)))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -93,7 +95,7 @@ class NewPuzzleViewModel(
         private const val TAG = "PuzzlePopNewPuzzle"
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { NewPuzzleViewModel(container.puzzleRepository, container.settings) }
+            initializer { NewPuzzleViewModel(container.puzzleRepository, container.settings) { container.playAspect(kid = false, tray = it) } }
         }
     }
 }

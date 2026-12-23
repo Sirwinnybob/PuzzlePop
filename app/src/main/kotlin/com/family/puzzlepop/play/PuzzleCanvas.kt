@@ -63,9 +63,6 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.unit.toSize
 import com.family.puzzlepop.BuildConfig
 import com.family.puzzlepop.engine.game.DropResult
@@ -99,6 +96,8 @@ private const val FIT_ANIM_NANOS = 220_000_000L
 
 /** The slower ease to the finished picture, the height kept free under it, and the space around it. */
 private const val FINISH_FIT_NANOS = 700_000_000L
+/** A sideways phone's "You did it!" card, with its margins: it stands to the right of the picture. */
+internal const val DONE_CARD_SIDE_W_DP = 332f
 private const val FINISH_CARD_DP = 190f
 private const val FINISH_CARD_MAX = 0.35f
 private const val FINISH_PADDING_DP = 28f
@@ -139,19 +138,18 @@ private class TableView {
     var tray by mutableStateOf<TrayLayout?>(null)
     /** How far the tray's slots are scrolled (px); clamp with the shown count before use. */
     var trayScroll by mutableFloatStateOf(0f)
-    /** The colour dots show in the tray header (it is longer then). */
-    var trayColorsOpen by mutableStateOf(false)
+    /** The filter choices show in the tray header (it is longer then). */
+    var trayFilterOpen by mutableStateOf(false)
     /** A piece that could go in the tray is held over it (outline the tray). */
     var trayHover by mutableStateOf(false)
     /** Mirrors [PlayViewModel.trayCollapsed] as snapshot state, so draw lambdas follow it without recomposing. */
     var trayCollapsed by mutableStateOf(false)
 
     /**
-     * The table pieces are kept on and the camera fits: [PlayViewModel.table] grown to hold every loose piece
-     * and to fill the visible table area (see [tableToFill]). Set on each fit; [tableBase] is what it grew from.
+     * The table pieces are kept on and the camera fits: [tableFor] the shape of the free screen area, grown to
+     * hold every loose piece (see [tableToFill]). Set on each fit.
      */
     var table = com.family.puzzlepop.engine.Box(0f, 0f, 1f, 1f)
-    var tableBase: com.family.puzzlepop.engine.Box? = null
 
     /** Re-draws the resting layer at the live camera (one full re-record). */
     fun rebase() {
@@ -230,19 +228,19 @@ interface CanvasDriver {
  * @param showTray false hides the tray altogether (kid mode).
  */
 @Composable
-fun PuzzleCanvas(
+internal fun PuzzleCanvas(
     vm: PlayViewModel,
     rendered: RenderedPuzzle,
     peeking: () -> Boolean,
     modifier: Modifier = Modifier,
     showTray: Boolean = true,
     kid: Boolean = false,
-    /** Aspect (w/h) of the box card when it sits at its default corner, else 0: that corner is kept clear of table. */
-    boxCardAspect: Float = 0f,
+    /** Px at each side that floating buttons and system bars take: the canvas runs under them, the fitted table doesn't. */
+    insets: Edges<Float> = NO_EDGES,
+    /** Which layout the buttons have: where the tray's handle goes, and the finished picture. */
+    place: ControlsPlace = ControlsPlace.TOP,
     /** The finish show to play on the picture, from the moment this is set. */
     finish: FinishShow? = null,
-    /** Screen rects the box picture must stay out of (board, tray); updated when the camera settles. */
-    onAvoid: (List<androidx.compose.ui.geometry.Rect>) -> Unit = {},
     /** Speed test only: receives a handle that moves the camera and lifts pieces from code (null again on dispose). */
     onDriver: ((CanvasDriver?) -> Unit)? = null,
 ) {
@@ -257,7 +255,6 @@ fun PuzzleCanvas(
     val view = remember {
         TableView().also {
             it.trayCollapsed = vm.trayCollapsed.value
-            it.trayColorsOpen = vm.trayFilter.value is TrayFilter.Color
         }
     }
     val bitmaps: Array<Bitmap> = remember(rendered) { Array(n) { rendered.pieces[it].asAndroidBitmap() } }
@@ -269,10 +266,6 @@ fun PuzzleCanvas(
     val boundsH = remember(layout) { FloatArray(n) { layout.pieces[it].bounds.height } }
     val boardW = layout.spec.imageWidth.toFloat()
     val boardH = layout.spec.imageHeight.toFloat()
-    if (view.tableBase != vm.table) {
-        view.tableBase = vm.table
-        view.table = vm.table
-    }
 
     // Pieces drawn on the moving layer instead of the resting one.
     val floating = remember(n) { BooleanArray(n) }
@@ -300,37 +293,18 @@ fun PuzzleCanvas(
     val rect = remember { RectF() }
     val maskBox = remember { RectF() }
     val trayPaints = remember(density) { TrayPaints(density) }
-    val localDensity = LocalDensity.current
-    val navInsets = WindowInsets.navigationBars
-    val navBottom = navInsets.getBottom(localDensity).toFloat()
-    val navRight = navInsets.getRight(localDensity, LocalLayoutDirection.current).toFloat()
-    /** The tray for the current view size, clear of the navigation bar. */
+    val insetsNow = androidx.compose.runtime.rememberUpdatedState(insets)
+    val placeNow = androidx.compose.runtime.rememberUpdatedState(place)
+    /** The tray for the current view size, clear of the buttons and the navigation bar. */
     fun trayFor(s: Size) = TrayLayout.forViewport(
-        s, landscape = s.width > s.height, density = density, bottomInset = navBottom, rightInset = navRight,
-        colorsOpen = view.trayColorsOpen,
+        s, landscape = s.width > s.height, density = density, insets = insetsNow.value,
+        filterOpen = view.trayFilterOpen, inBar = placeNow.value == ControlsPlace.TOP_AND_BOTTOM,
     )
-    LaunchedEffect(navBottom, navRight) { if (view.viewport != Size.Zero) view.tray = trayFor(view.viewport) }
     val colors = MaterialTheme.colorScheme
     val panelColor = colors.surfaceContainer.toArgb()
     val slotColor = colors.surfaceContainerHighest.toArgb()
     val hoverColor = colors.primary.toArgb()
 
-
-    val onAvoidNow = androidx.compose.runtime.rememberUpdatedState(onAvoid)
-    LaunchedEffect(view, showTray) {
-        var first = true
-        snapshotFlow { Triple(view.camera, view.tray, view.trayCollapsed) }.collectLatest { (cam, tray, collapsed) ->
-            if (!first) kotlinx.coroutines.delay(150) // after the first, only once the camera has settled
-            if (cam != null) first = false
-            if (cam == null) return@collectLatest
-            val tl = cam.toScreen(Offset(0f, 0f))
-            val br = cam.toScreen(Offset(boardW, boardH))
-            val list = ArrayList<androidx.compose.ui.geometry.Rect>(2)
-            list.add(androidx.compose.ui.geometry.Rect(tl.x, tl.y, br.x, br.y))
-            if (showTray && tray != null) list.add(if (collapsed) tray.handleRect else tray.trayRect)
-            onAvoidNow.value(list)
-        }
-    }
 
     /** Rebuilds the shown tray list (contents through the filter and sort) if the tray changed since. */
     fun syncShown() {
@@ -633,56 +607,23 @@ fun PuzzleCanvas(
         }
     }
 
-    /** The visible table: the view minus the open tray, so "fit" never puts the board under the tray. */
-    fun tableArea(): Size {
-        val tl = view.tray
-        if (!showTray || tl == null || view.trayCollapsed) return view.viewport
-        return if (tl.vertical) Size(tl.trayRect.left, view.viewport.height)
-        else Size(view.viewport.width, tl.trayRect.top)
-    }
-
-    /** The box card's screen rect at its default corner, or null when it is hidden or has been moved. */
-    fun cardRect(): androidx.compose.ui.geometry.Rect? {
-        if (boxCardAspect <= 0f || view.viewport == Size.Zero) return null
-        return boxCardDefaultRect(view.viewport.width, view.viewport.height, boxCardAspect, density)
-    }
-
-    /** The table area as a rect: the view minus the open tray and the box card. */
+    /**
+     * The free table on screen: the view without the floating buttons, the system bars and the tray (or the
+     * edge its handle hangs on), so "fit" never puts pieces under any of them.
+     */
     fun tableRect(): androidx.compose.ui.geometry.Rect {
-        val a = tableArea()
-        return tableRectExcluding(androidx.compose.ui.geometry.Rect(0f, 0f, a.width, a.height), cardRect(), 8f * density)
-    }
-
-    /** A group let go under the box card slides the shortest way out from under it. */
-    fun nudgeOutOfCard(p: Int) {
-        val card = cardRect() ?: return
-        val cam = view.camera ?: return
-        var l = Float.MAX_VALUE
-        var t = Float.MAX_VALUE
-        var r = -Float.MAX_VALUE
-        var b = -Float.MAX_VALUE
-        for (m in game.groupMembers(p)) {
-            l = minOf(l, game.x(m)); t = minOf(t, game.y(m))
-            r = maxOf(r, game.x(m) + boundsW[m]); b = maxOf(b, game.y(m) + boundsH[m])
-        }
-        val tlS = cam.toScreen(Offset(l, t))
-        val brS = cam.toScreen(Offset(r, b))
-        val gap = 8f * density
-        val c = androidx.compose.ui.geometry.Rect(card.left - gap, card.top - gap, card.right + gap, card.bottom + gap)
-        if (brS.x <= c.left || tlS.x >= c.right || brS.y <= c.top || tlS.y >= c.bottom) return
+        val i = insetsNow.value
         val vp = view.viewport
-        val dl = c.left - brS.x   // move left (negative)
-        val dr = c.right - tlS.x
-        val du = c.top - brS.y
-        val dd = c.bottom - tlS.y
-        var bestX = 0f; var bestY = 0f; var best = Float.MAX_VALUE
-        fun tryMove(dx: Float, dy: Float) {
-            val fits = tlS.x + dx >= 0f && brS.x + dx <= vp.width && tlS.y + dy >= 0f && brS.y + dy <= vp.height
-            val cost = abs(dx) + abs(dy) + if (fits) 0f else 1e6f
-            if (cost < best) { best = cost; bestX = dx; bestY = dy }
+        var right = vp.width - i.right
+        var bottom = vp.height - i.bottom
+        val tl = view.tray
+        if (showTray && tl != null) {
+            val r = if (view.trayCollapsed) tl.handleRect else tl.trayRect
+            if (view.trayCollapsed && placeNow.value == ControlsPlace.TOP_AND_BOTTOM) Unit // it is part of the bottom bar
+            else if (tl.vertical) right = r.left
+            else bottom = r.top
         }
-        tryMove(dl, 0f); tryMove(dr, 0f); tryMove(0f, du); tryMove(0f, dd)
-        vm.onDrag(p, bestX / cam.scale, bestY / cam.scale)
+        return androidx.compose.ui.geometry.Rect(i.left, i.top, maxOf(right, i.left + 1f), maxOf(bottom, i.top + 1f))
     }
 
     val held = remember { FloatArray(2) }
@@ -762,7 +703,9 @@ fun PuzzleCanvas(
         if (any) { pieceBox[0] = l; pieceBox[1] = t; pieceBox[2] = r; pieceBox[3] = b }
         val area = tableRect()
         val pad = FIT_PADDING_DP * density
-        view.table = tableToFill(vm.table, if (any) pieceBox else null, area.width - 2 * pad, area.height - 2 * pad)
+        val w = maxOf(1f, area.width - 2 * pad)
+        val h = maxOf(1f, area.height - 2 * pad)
+        view.table = tableToFill(tableFor(layout, kid, w / h), if (any) pieceBox else null, w, h)
     }
 
     /**
@@ -773,21 +716,39 @@ fun PuzzleCanvas(
     fun growTableToView() {
         val cam = view.camera ?: return
         if (view.viewport == Size.Zero || cam.scale < view.fitScale * 0.98f) return
-        val a = tableArea()
-        val tl = cam.toWorld(Offset(0f, 0f))
-        val br = cam.toWorld(Offset(a.width, a.height))
+        val a = tableRect()
+        val tl = cam.toWorld(a.topLeft)
+        val br = cam.toWorld(a.bottomRight)
         val t = view.table
         view.table = com.family.puzzlepop.engine.Box(
             minOf(t.left, tl.x), minOf(t.top, tl.y), maxOf(t.right, br.x), maxOf(t.bottom, br.y),
         )
     }
 
+    /** The whole picture, clear of the "You did it!" card: beside it on a sideways phone, else above it. */
+    fun finishedCamera(): Camera {
+        val vp = view.viewport
+        val i = insetsNow.value
+        val side = placeNow.value == ControlsPlace.SIDE
+        val area = if (side) androidx.compose.ui.geometry.Rect(0f, 0f, vp.width - DONE_CARD_SIDE_W_DP * density - i.right, vp.height)
+        else androidx.compose.ui.geometry.Rect(0f, 0f, vp.width, vp.height - minOf(FINISH_CARD_DP * density, FINISH_CARD_MAX * vp.height))
+        return Camera.fitIn(com.family.puzzlepop.engine.Box(0f, 0f, boardW, boardH), area, FINISH_PADDING_DP * density)
+    }
+
     fun fitCamera(animate: Boolean) {
         if (view.viewport == Size.Zero) return
         refreshTable()
-        val target = Camera.fitIn(view.table, tableRect(), FIT_PADDING_DP * density)
+        val target = if (game.isComplete) finishedCamera() else Camera.fitIn(view.table, tableRect(), FIT_PADDING_DP * density)
         view.fitScale = target.scale
         animateCamera(target, animate)
+    }
+
+    // The buttons' space changed (a system bar came or went, the box picture was put away): lay out again, but
+    // leave a zoomed view alone.
+    LaunchedEffect(insets, place) {
+        val cam = view.camera ?: return@LaunchedEffect
+        view.tray = trayFor(view.viewport)
+        if (abs(cam.scale / view.fitScale - 1f) < 0.02f) fitCamera(animate = true)
     }
 
     LaunchedEffect(vm) {
@@ -824,11 +785,7 @@ fun PuzzleCanvas(
             if (cam == null) {
                 true
             } else {
-                val a = tableArea()
-                val p = cam.toScreen(Offset(game.x(id) + boundsW[id] / 2, game.y(id) + boundsH[id] / 2))
-                val card = cardRect()
-                p.x >= 0f && p.y >= 0f && p.x <= a.width && p.y <= a.height &&
-                    (card == null || !card.contains(p))
+                tableRect().contains(cam.toScreen(Offset(game.x(id) + boundsW[id] / 2, game.y(id) + boundsH[id] / 2)))
             }
         }
         vm.pieceBusy = { id -> liftOf[id]?.isFloating == true }
@@ -842,8 +799,8 @@ fun PuzzleCanvas(
             snapshotFlow { state.value }.collectLatest { h ->
                 if (h == null) return@collectLatest
                 if (router.cameraPointerCount == 0) {
-                    if (!kid) panToShow(h.pieceId, view, game, boundsW, boundsH, view.table, tableArea(), density, ::animateCamera)
-                    else if (hintOffScreen(h.pieceId, view, game, boundsW, boundsH, tableArea(), density)) fitCamera(animate = true)
+                    if (!kid) panToShow(h.pieceId, view, game, boundsW, boundsH, view.table, tableRect(), density, ::animateCamera)
+                    else if (hintOffScreen(h.pieceId, view, game, boundsW, boundsH, tableRect(), density)) fitCamera(animate = true)
                 }
                 view.hintStart = 0L
                 // The frame loop lives only while a hint shows; it ends when the hint is cleared or replaced.
@@ -953,7 +910,6 @@ fun PuzzleCanvas(
                     letGo(piece, flung) {
                         if (at != null && overTray(at)) nudgeOutOfTray(piece)
                         keepOnTable(piece)
-                        nudgeOutOfCard(piece)
                     }
                     // A join can have merged this group into one another finger still holds: re-sync its lift.
                     for (j in 0 until drags.size) liftGroup(drags.piece[j], drags.grabX[j], drags.grabY[j])
@@ -1572,13 +1528,10 @@ fun PuzzleCanvas(
             } }
         }
         if (finish != null) {
-            // Ease to the whole picture, with room under it for the "Puzzle complete" card.
+            // Ease to the whole picture, with room for the "You did it!" card.
             LaunchedEffect(finish) {
                 if (view.viewport == Size.Zero) return@LaunchedEffect
-                val vp = view.viewport
-                val card = minOf(FINISH_CARD_DP * density, FINISH_CARD_MAX * vp.height)
-                val area = androidx.compose.ui.geometry.Rect(0f, 0f, vp.width, vp.height - card)
-                animateCamera(Camera.fitIn(com.family.puzzlepop.engine.Box(0f, 0f, boardW, boardH), area, FINISH_PADDING_DP * density), animate = true, nanos = FINISH_FIT_NANOS)
+                animateCamera(finishedCamera(), animate = true, nanos = FINISH_FIT_NANOS)
             }
             FinishPicture(finish, { view.camera }, layout, Offset(lastLock[0], lastLock[1]), bitmaps, drawW, drawH)
         }
@@ -1605,10 +1558,11 @@ fun PuzzleCanvas(
             groupMask = vm.trayGroupMask,
             plusOne = vm.plusOne,
             onCollapsed = vm::setTrayCollapsed,
-            colorsOpen = { view.trayColorsOpen },
-            onColorsOpen = { open ->
-                if (open != view.trayColorsOpen) {
-                    view.trayColorsOpen = open
+            inBar = place == ControlsPlace.TOP_AND_BOTTOM,
+            filterOpen = { view.trayFilterOpen },
+            onFilterOpen = { open ->
+                if (open != view.trayFilterOpen) {
+                    view.trayFilterOpen = open
                     if (view.viewport != Size.Zero) view.tray = trayFor(view.viewport)
                     vm.trayTick.intValue++ // re-draw the slots in the new viewport
                 }
@@ -1631,14 +1585,14 @@ private fun hintFade(sinceStartNanos: Long): Float {
  */
 /** Is the hinted piece's centre, or its home's, off screen (within a small margin) at the live camera? */
 private fun hintOffScreen(
-    pieceId: Int, view: TableView, game: PuzzleGame, boundsW: FloatArray, boundsH: FloatArray, area: Size, density: Float,
+    pieceId: Int, view: TableView, game: PuzzleGame, boundsW: FloatArray, boundsH: FloatArray, area: androidx.compose.ui.geometry.Rect, density: Float,
 ): Boolean {
     val cam = view.camera ?: return false
     val home = game.layout.pieces[pieceId].bounds
     val m = 32f * density
     fun off(wx: Float, wy: Float): Boolean {
         val s = cam.toScreen(Offset(wx, wy))
-        return s.x < m || s.y < m || s.x > area.width - m || s.y > area.height - m
+        return s.x < area.left + m || s.y < area.top + m || s.x > area.right - m || s.y > area.bottom - m
     }
     return off(game.x(pieceId) + boundsW[pieceId] / 2, game.y(pieceId) + boundsH[pieceId] / 2) ||
         off(home.left + home.width / 2, home.top + home.height / 2)
@@ -1646,7 +1600,7 @@ private fun hintOffScreen(
 
 private fun panToShow(
     pieceId: Int, view: TableView, game: PuzzleGame, boundsW: FloatArray, boundsH: FloatArray,
-    table: com.family.puzzlepop.engine.Box, area: Size, density: Float, animate: (Camera, Boolean) -> Unit,
+    table: com.family.puzzlepop.engine.Box, area: androidx.compose.ui.geometry.Rect, density: Float, animate: (Camera, Boolean) -> Unit,
 ) {
     val cam = view.camera ?: return
     if (!hintOffScreen(pieceId, view, game, boundsW, boundsH, area, density)) return
@@ -1658,7 +1612,7 @@ private fun panToShow(
     val avail = Size(max(1f, area.width - 2 * 48f * density), max(1f, area.height - 2 * 48f * density))
     val fitScale = min(avail.width / (r - l), avail.height / (b - t))
     val scale = min(fitScale, cam.scale).coerceAtLeast(0.5f * view.fitScale)
-    val target = Camera(scale, area.width / 2 - (l + r) / 2 * scale, area.height / 2 - (t + b) / 2 * scale)
+    val target = Camera(scale, area.center.x - (l + r) / 2 * scale, area.center.y - (t + b) / 2 * scale)
         .keepCentreInside(table, view.viewport)
     animate(target, true)
 }

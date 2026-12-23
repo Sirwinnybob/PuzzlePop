@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_filter: flat, no outline. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/icon_g_teal_deep" android:pathData="M3.6,4 H20.4 A1.2,1.2 0 0,1 21.3,6 L14.6,13.2 V18.6 A1.2,1.2 0 0,1 13.9,19.7 L10.9,21.1 A1,1 0 0,1 9.4,20.2 V13.2 L2.7,6 A1.2,1.2 0 0,1 3.6,4 Z" />
+    <path android:fillColor="@color/icon_g_teal" android:pathData="M3.6,4 H20.4 A1.2,1.2 0 0,1 21.3,6 L18.9,8.6 H5.1 L2.7,6 A1.2,1.2 0 0,1 3.6,4 Z" />
+</vector>

@@ -32,6 +32,18 @@ class TrayLayoutTest {
     }
 
     @Test
+    fun trayKeepsClearOfButtons() {
+        val insets = Edges(0f, 144f, 0f, 160f)
+        val side = TrayLayout.forViewport(Size(2800f, 1752f), landscape = true, density = 2f, insets = insets)
+        assertEquals(144f, side.trayRect.top, 0.01f)
+        assertTrue(side.handleRect.top > 144f)
+        // An upright phone: the tray opens above the bar of tools and its button is in the bar.
+        val upright = TrayLayout.forViewport(Size(824f, 1784f), landscape = false, density = 2f, insets = insets, inBar = true)
+        assertEquals(1784f - 160f, upright.trayRect.bottom, 0.01f)
+        assertTrue(upright.handleRect.top >= upright.trayRect.bottom && upright.handleRect.bottom <= 1784f)
+    }
+
+    @Test
     fun indexAtRoundTrips() {
         for (layout in listOf(tablet, phone)) {
             for (s in listOf(0f, 150f)) {
@@ -73,7 +85,7 @@ class TrayLayoutTest {
 
     @Test
     fun phonePortraitShowsAboutSixSlots() {
-        // A 360 dp and a 411 dp wide phone; colour dots closed.
+        // A 360 dp and a 411 dp wide phone; filter choices closed.
         for (widthDp in listOf(360f, 411f)) {
             val d = 2.625f
             val l = TrayLayout.forViewport(Size(widthDp * d, 800f * d), landscape = false, density = d)
@@ -84,8 +96,8 @@ class TrayLayoutTest {
     }
 
     @Test
-    fun openDotsLengthenHeader() {
-        val open = TrayLayout.forViewport(Size(2800f, 1752f), landscape = true, density = 2f, colorsOpen = true)
+    fun openFilterLengthensHeader() {
+        val open = TrayLayout.forViewport(Size(2800f, 1752f), landscape = true, density = 2f, filterOpen = true)
         assertTrue(open.headerRect.height > tablet.headerRect.height)
     }
 }

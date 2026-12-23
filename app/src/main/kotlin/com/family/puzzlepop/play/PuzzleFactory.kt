@@ -10,31 +10,53 @@ import com.family.puzzlepop.engine.options.PlayOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
+import kotlin.math.sqrt
 
-/** The margin around the board is at least this fraction of the board's size on each side (the stage 1–3 table). */
+/** Grown-up mode: the table has the area of a board with a margin of this fraction of its size on every side. */
 internal const val TABLE_MARGIN_FRACTION = 0.6f
 
-/** Grown-up mode: and at least this many piece cells on each side, so small puzzles have room to sort pieces. */
+/** ...and at least this many piece cells on each side, so small puzzles have room to sort pieces. */
 internal const val TABLE_MARGIN_CELLS = 3.5f
 
-/**
- * The play table: the board (0,0)-(W,H) with a margin on every side of 60% of the board's size or, in
- * grown-up mode, [TABLE_MARGIN_CELLS] piece cells if that is more (small puzzles: a 4 x 3 board gets 3.5
- * cells instead of 2.4 / 1.8). Kid mode keeps 60%: the kid's camera always shows the whole table, and a wider
- * margin would shrink the board for a toddler. The canvas grows this to fill the screen ([tableToFill]).
- */
-fun tableFor(layout: PuzzleLayout, kid: Boolean = false): Box =
-    tableBox(layout.spec.imageWidth.toFloat(), layout.spec.imageHeight.toFloat(), layout.cellWidth, layout.cellHeight, kid)
+/** The board never comes closer to the table's edge than this fraction of its size. */
+internal const val TABLE_MIN_MARGIN = 0.15f
 
-/** [tableFor] as a pure function of the board and cell sizes. Never smaller than the 60% table. */
-internal fun tableBox(boardW: Float, boardH: Float, cellW: Float, cellH: Float, kid: Boolean): Box {
-    var mx = TABLE_MARGIN_FRACTION * boardW
-    var my = TABLE_MARGIN_FRACTION * boardH
-    if (!kid) {
-        mx = max(mx, TABLE_MARGIN_CELLS * cellW)
-        my = max(my, TABLE_MARGIN_CELLS * cellH)
+/** Kid mode: every piece gets this much of its own size to itself, so none hides under another. */
+private const val KID_SPACING = 0.95f
+
+/**
+ * The play table: the board (0,0)-(W,H) centred on a table of the shape [aspect] (width / height) of the screen
+ * area it is shown in, so an upright phone has its loose pieces above and below a wide board. The canvas grows
+ * it to hold every piece of a save ([tableToFill]).
+ *
+ * Kid mode takes the smallest table with a spot of its own for every piece: the biggest board for her.
+ */
+fun tableFor(layout: PuzzleLayout, kid: Boolean = false, aspect: Float? = null): Box {
+    val w = layout.spec.imageWidth.toFloat()
+    val h = layout.spec.imageHeight.toFloat()
+    val shape = aspect ?: (w / h)
+    if (!kid) return tableBox(w, h, layout.cellWidth, layout.cellHeight, shape)
+    var area = 1.5f * w * h
+    var table = tableOfShape(w, h, area, shape)
+    while (area < 12f * w * h && PuzzleGame.scatterRoom(layout, table, KID_SPACING) < layout.pieces.size) {
+        area *= 1.03f
+        table = tableOfShape(w, h, area, shape)
     }
-    return Box(-mx, -my, boardW + mx, boardH + my)
+    return table
+}
+
+/** The grown-up [tableFor] as a pure function of the board and cell sizes. */
+internal fun tableBox(boardW: Float, boardH: Float, cellW: Float, cellH: Float, aspect: Float): Box {
+    val mx = max(TABLE_MARGIN_FRACTION * boardW, TABLE_MARGIN_CELLS * cellW)
+    val my = max(TABLE_MARGIN_FRACTION * boardH, TABLE_MARGIN_CELLS * cellH)
+    return tableOfShape(boardW, boardH, (boardW + 2 * mx) * (boardH + 2 * my), aspect)
+}
+
+/** A table of [area] and [aspect] around the board; bigger if the board would come too close to an edge. */
+private fun tableOfShape(boardW: Float, boardH: Float, area: Float, aspect: Float): Box {
+    val w = maxOf(sqrt(area * aspect), (1 + 2 * TABLE_MIN_MARGIN) * boardW, (1 + 2 * TABLE_MIN_MARGIN) * boardH * aspect)
+    val h = w / aspect
+    return Box((boardW - w) / 2, (boardH - h) / 2, (boardW + w) / 2, (boardH + h) / 2)
 }
 
 /**
@@ -69,6 +91,7 @@ internal fun tableToFill(base: Box, extra: FloatArray?, areaW: Float, areaH: Flo
 /**
  * Generates [spec]'s pieces, scatters them on the table (or, with [startInTray], puts them all in the tray)
  * and saves the new puzzle. Returns its id. Kid creation passes [kid] and options with no tray and no rotation.
+ * [aspect] is the shape of the screen area the table will fill ([playAspect]).
  */
 suspend fun createPuzzle(
     puzzles: PuzzleRepository,
@@ -76,10 +99,11 @@ suspend fun createPuzzle(
     spec: PuzzleSpec,
     options: PlayOptions,
     kid: Boolean = false,
+    aspect: Float,
 ): String {
     val state = withContext(Dispatchers.Default) {
         val layout = PuzzleGenerator.generate(spec)
-        PuzzleGame.newGame(layout, tableFor(layout, kid), spec.seed, options.startInTray, options.rotation).state
+        PuzzleGame.newGame(layout, tableFor(layout, kid, aspect), spec.seed, options.startInTray, options.rotation).state
     }
     return puzzles.create(photoId, spec, state, options)
 }

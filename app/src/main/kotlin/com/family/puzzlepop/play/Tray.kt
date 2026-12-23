@@ -45,7 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,25 +65,24 @@ import com.family.puzzlepop.ui.iconPainter
 /** The tray's thickness across the screen edge it sits on. */
 const val TRAY_THICKNESS_DP = 132f
 
-/** A labelled tray button (icon over a short label): at least 48 dp each way. */
+/** A labelled tray button (icon over a short label). Three stand across the tray. */
 const val TRAY_BUTTON_H_DP = 50f
-const val TRAY_BUTTON_W_LANDSCAPE_DP = 60f
-const val TRAY_BUTTON_W_PORTRAIT_DP = 52f
-const val TRAY_BUTTON_GAP_DP = 2f
+const val TRAY_BUTTON_ACROSS_DP = 41f
 
 /**
- * The header strip (labelled filter, sort and hide buttons, then the colour dots while they are open): on top
- * in landscape (three rows of two buttons), on the left in portrait (two rows of three). Its length along the
- * tray grows by [TRAY_DOTS_DP] while the colour dots show.
+ * The header strip: one line of three buttons (Filter, Sort, Hide) across the tray, on top in landscape and on
+ * the left in portrait. While the filter choices are open it is longer by [TRAY_FILTER_DP]: a second line (All,
+ * Edges, Inside) and the colour dots.
  */
-const val TRAY_HEADER_LANDSCAPE_DP = 3 * TRAY_BUTTON_H_DP + 2 * TRAY_BUTTON_GAP_DP + 10f
-const val TRAY_HEADER_PORTRAIT_DP = 3 * TRAY_BUTTON_W_PORTRAIT_DP + 2 * TRAY_BUTTON_GAP_DP + 10f
-const val TRAY_DOTS_DP = 2 * 32f + 4f
-
+const val TRAY_HEADER_DP = TRAY_BUTTON_H_DP + 12f
+const val TRAY_FILTER_DP = TRAY_BUTTON_H_DP + 2 * 32f + 6f
 
 /** The collapsed tray: a handle this thick (and [TRAY_HANDLE_LENGTH_DP] long) with the tray icon and count. */
 const val TRAY_HANDLE_DP = 40f
 const val TRAY_HANDLE_LENGTH_DP = 96f
+
+/** The width of the tray's button at the end of an upright phone's bottom bar. */
+const val TRAY_BAR_BUTTON_W_DP = 84f
 
 private const val LANE_PAD_DP = 6f
 private const val PANEL_INSET_DP = 4f
@@ -171,47 +170,42 @@ class TrayLayout(
     companion object {
         /**
          * The tray for a play area of [size] px: on the right in [landscape], else along the bottom. It keeps
-         * clear of the system navigation bar ([bottomInset] / [rightInset] px, e.g. the gesture handle).
-         * [colorsOpen]: the colour dots show in the header, which is then longer.
+         * clear of what [insets] (px) holds: the floating buttons and the system bars. [filterOpen]: the filter
+         * choices show in the header, which is then longer. [inBar]: the handle is a button at the right end of
+         * the bar of tools that [insets] leaves room for at the bottom (an upright phone).
          */
-        fun forViewport(
+        internal fun forViewport(
             size: Size,
             landscape: Boolean,
             density: Float,
-            bottomInset: Float = 0f,
-            rightInset: Float = 0f,
-            colorsOpen: Boolean = false,
+            insets: Edges<Float> = NO_EDGES,
+            filterOpen: Boolean = false,
+            inBar: Boolean = false,
         ): TrayLayout {
-            val dots = if (colorsOpen) TRAY_DOTS_DP else 0f
-            val right = size.width - rightInset
-            val bottom = size.height - bottomInset
+            val left = insets.left
+            val top = insets.top
+            val right = size.width - insets.right
+            val bottom = size.height - insets.bottom
             val t = TRAY_THICKNESS_DP * density
             val columns = 2
             val slot = (t - 2 * LANE_PAD_DP * density) / columns
             val h = TRAY_HANDLE_DP * density
             val hl = TRAY_HANDLE_LENGTH_DP * density
             val gap = 8f * density
-            return if (landscape) {
-                TrayLayout(
-                    trayRect = Rect(right - t, 0f, right, bottom),
-                    slotSize = slot,
-                    columns = columns,
-                    header = (TRAY_HEADER_LANDSCAPE_DP + dots) * density,
-                    handleRect = Rect(right - h, gap, right, gap + hl),
-                    panelInset = PANEL_INSET_DP * density,
-                    panelRadius = PANEL_RADIUS_DP * density,
-                )
-            } else {
-                TrayLayout(
-                    trayRect = Rect(0f, bottom - t, right, bottom),
-                    slotSize = slot,
-                    columns = columns,
-                    header = (TRAY_HEADER_PORTRAIT_DP + dots) * density,
-                    handleRect = Rect(gap, bottom - h, gap + hl, bottom),
-                    panelInset = PANEL_INSET_DP * density,
-                    panelRadius = PANEL_RADIUS_DP * density,
-                )
+            val handle = when {
+                inBar -> Rect(right - gap - TRAY_BAR_BUTTON_W_DP * density, bottom + gap, right - gap, bottom + gap + TOOLBAR_H.value * density)
+                landscape -> Rect(right - h, top + gap, right, top + gap + hl)
+                else -> Rect(left + gap, bottom - h, left + gap + hl, bottom)
             }
+            return TrayLayout(
+                trayRect = if (landscape) Rect(right - t, top, right, bottom) else Rect(left, bottom - t, right, bottom),
+                slotSize = slot,
+                columns = columns,
+                header = (TRAY_HEADER_DP + if (filterOpen) TRAY_FILTER_DP else 0f) * density,
+                handleRect = handle,
+                panelInset = PANEL_INSET_DP * density,
+                panelRadius = PANEL_RADIUS_DP * density,
+            )
         }
     }
 }
@@ -312,12 +306,12 @@ fun drawTray(
 }
 
 /**
- * The tray's Compose controls, laid over the canvas: the header (labelled filter, sort and hide buttons, and
- * the colour dots under Colours) when open, or just the handle (tray icon and count) when collapsed. Each value is read in here, so
+ * The tray's Compose controls, laid over the canvas: the header (Filter, Sort and Hide, and the filter choices
+ * once Filter is tapped) when open, or just the handle (tray icon and count) when collapsed. Each value is read in here, so
  * a change recomposes only these controls, never the canvas.
  */
 @Composable
-fun TrayControls(
+internal fun TrayControls(
     layout: TrayLayout,
     collapsed: () -> Boolean,
     hover: () -> Boolean,
@@ -329,21 +323,27 @@ fun TrayControls(
     groupMask: StateFlow<Int>,
     plusOne: StateFlow<Int>,
     onCollapsed: (Boolean) -> Unit,
-    /** Whether the colour dots show (the header is longer then; see [TrayLayout.forViewport]). */
-    colorsOpen: () -> Boolean,
-    onColorsOpen: (Boolean) -> Unit,
+    /** The handle is a button in an upright phone's bottom bar; it stays there, as a switch, while the tray is open. */
+    inBar: Boolean,
+    /** Whether the filter choices show (the header is longer then; see [TrayLayout.forViewport]). */
+    filterOpen: () -> Boolean,
+    onFilterOpen: (Boolean) -> Unit,
 ) {
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
-    if (collapsed()) {
+    val folded = collapsed()
+    if (folded || inBar) {
         val n = count()
         val a11y = stringResource(R.string.tray_open_a11y, n)
-        val shape = if (layout.vertical) RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
-        else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        val shape = when {
+            inBar -> RoundedCornerShape(topStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
+            layout.vertical -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
+            else -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        }
         Surface(
-            onClick = { onCollapsed(false) },
+            onClick = { onCollapsed(!folded) },
             shape = shape,
-            color = colors.surfaceContainer,
+            color = if (!folded) colors.primaryContainer else if (inBar) colors.secondaryContainer else colors.surfaceContainer,
             shadowElevation = 3.dp,
             border = if (hover()) BorderStroke(3.dp, colors.primary) else null,
             modifier = Modifier.placeAt(layout.handleRect, density).semantics { contentDescription = a11y },
@@ -352,27 +352,30 @@ fun TrayControls(
                 Icon(iconPainter(R.drawable.ic_tray), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
             }
             val label = @Composable { Text("$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
-            if (layout.vertical) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { icon(); label() }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { icon(); label() }
+            when {
+                inBar -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    icon()
+                    Text(stringResource(R.string.tray_label_count, n), fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false)
+                }
+                layout.vertical -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { icon(); label() }
+                else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { icon(); label() }
             }
         }
-    } else {
+    }
+    if (!folded) {
         val active by filter.collectAsState()
         val sorted by sortByColor.collectAsState()
         val mask by groupMask.collectAsState()
         val flash by plusOne.collectAsState()
-        val dotsOpen = colorsOpen()
-        // "+1" shows on the active button for 1.2 s after a stored piece the filter hides.
+        val open = filterOpen()
+        // "+1" shows on the Filter button for 1.2 s after a stored piece the filter hides.
         var showPlus by remember { mutableStateOf(false) }
         // Only count bumps that happen while the tray is open, so reopening it never replays an old one.
         val flashOnOpen = remember { flash }
-        // A colour with no pieces left in the tray falls back to showing everything; a picked colour keeps the dots open.
+        // A colour with no pieces left in the tray falls back to showing everything.
         LaunchedEffect(mask, active) {
             val a = active
             if (a is TrayFilter.Color && mask and (1 shl a.group.ordinal) == 0) onFilter(TrayFilter.All)
-            else if (a is TrayFilter.Color) onColorsOpen(true)
         }
         LaunchedEffect(flash) {
             if (flash > flashOnOpen) {
@@ -381,85 +384,68 @@ fun TrayControls(
                 showPlus = false
             }
         }
-        val activeButton = when (active) {
-            TrayFilter.All -> 0
-            TrayFilter.Edges -> 1
-            TrayFilter.Inside -> 2
-            else -> 3
+        // Three buttons across the tray, whichever way it runs.
+        val size = if (layout.vertical) DpSize(TRAY_BUTTON_ACROSS_DP.dp, TRAY_BUTTON_H_DP.dp) else DpSize(TRAY_BUTTON_H_DP.dp, TRAY_BUTTON_ACROSS_DP.dp)
+        // The Filter button shows what is picked: its icon, and highlighted while anything is hidden.
+        val filterIcon = when (active) {
+            TrayFilter.All -> R.drawable.ic_filter
+            TrayFilter.Edges -> R.drawable.ic_edges
+            TrayFilter.Inside -> R.drawable.ic_inside
+            is TrayFilter.Color -> R.drawable.ic_colors
         }
-        val bw = if (layout.vertical) TRAY_BUTTON_W_LANDSCAPE_DP.dp else TRAY_BUTTON_W_PORTRAIT_DP.dp
-        val filters = listOf(
-            Triple(TrayFilter.All, R.drawable.ic_tray, R.string.tray_label_all to R.string.tray_filter_all),
-            Triple(TrayFilter.Edges, R.drawable.ic_edges, R.string.tray_label_edges to R.string.tray_filter_edges),
-            Triple(TrayFilter.Inside, R.drawable.ic_inside, R.string.tray_label_inside to R.string.tray_filter_inside),
-        )
-        val buttons: List<@Composable () -> Unit> = listOf(
-            *filters.mapIndexed { i, f ->
-                @Composable {
-                    TrayButton(
-                        f.second, stringResource(f.third.first), stringResource(f.third.second), bw,
-                        selected = activeButton == i, plus = showPlus && activeButton == i,
-                        shape = trayButtonShape(layout.vertical, i),
-                    ) {
-                        onColorsOpen(false)
-                        onFilter(f.first)
-                    }
-                }
-            }.toTypedArray(),
-            @Composable {
-                TrayButton(
-                    R.drawable.ic_colors, stringResource(R.string.tray_label_colors), stringResource(R.string.tray_filter_colors), bw,
-                    selected = activeButton == 3 || dotsOpen, plus = showPlus && activeButton == 3,
-                ) {
-                    // Closing the dots while a colour is picked goes back to everything.
-                    if (dotsOpen && active is TrayFilter.Color) onFilter(TrayFilter.All)
-                    onColorsOpen(!dotsOpen)
-                }
-            },
-            @Composable {
-                TrayButton(
-                    R.drawable.ic_sort_color, stringResource(R.string.tray_label_sort), stringResource(R.string.tray_sort_color), bw,
-                    selected = sorted, plus = false,
-                ) { onSortByColor(!sorted) }
-            },
-            @Composable {
-                // The icon points right (the landscape tray folds away to the right); turn it down in portrait.
-                TrayButton(
-                    R.drawable.ic_tray_collapse, stringResource(R.string.tray_label_hide), stringResource(R.string.tray_collapse), bw,
-                    selected = false, plus = false, iconTurn = if (layout.vertical) 0f else 90f,
-                ) { onCollapsed(true) }
-            },
-        )
-        val dots = @Composable {
-            if (dotsOpen) {
-                // Touch cells are 32 dp, so four fit across the 132 dp tray: the dots wrap into groups of four.
-                val groups = ColorGroup.entries.filter { mask and (1 shl it.ordinal) != 0 }.chunked(4)
-                val dot = @Composable { g: ColorGroup ->
-                    val selected = (active as? TrayFilter.Color)?.group == g
-                    ColorDot(g, selected, stringResource(colorGroupName(g))) { onFilter(TrayFilter.Color(g)) }
-                }
-                if (layout.vertical) {
-                    Column { for (grp in groups) Row { for (g in grp) dot(g) } }
-                } else {
-                    Row { for (grp in groups) Column { for (g in grp) dot(g) } }
-                }
+        val main = @Composable {
+            TrayButton(
+                filterIcon, stringResource(R.string.tray_label_filter), stringResource(R.string.tray_label_filter), size,
+                selected = open || active != TrayFilter.All, plus = showPlus,
+            ) { onFilterOpen(!open) }
+            TrayButton(
+                R.drawable.ic_sort_color, stringResource(R.string.tray_label_sort), stringResource(R.string.tray_sort_color), size,
+                selected = sorted, plus = false,
+            ) { onSortByColor(!sorted) }
+            // The icon points right (the landscape tray folds away to the right); turn it down in portrait.
+            TrayButton(
+                R.drawable.ic_tray_collapse, stringResource(R.string.tray_label_hide), stringResource(R.string.tray_collapse), size,
+                selected = false, plus = false, iconTurn = if (layout.vertical) 0f else 90f,
+            ) { onCollapsed(true) }
+        }
+        val choices = @Composable {
+            for ((f, icon, texts) in listOf(
+                Triple(TrayFilter.All, R.drawable.ic_tray, R.string.tray_label_all to R.string.tray_filter_all),
+                Triple(TrayFilter.Edges, R.drawable.ic_edges, R.string.tray_label_edges to R.string.tray_filter_edges),
+                Triple(TrayFilter.Inside, R.drawable.ic_inside, R.string.tray_label_inside to R.string.tray_filter_inside),
+            )) {
+                TrayButton(icon, stringResource(texts.first), stringResource(texts.second), size, selected = active == f, plus = false) { onFilter(f) }
             }
         }
-        val gap = TRAY_BUTTON_GAP_DP.dp
+        val dots = @Composable {
+            // Touch cells are 32 dp, so four fit across the 132 dp tray: the dots wrap into groups of four.
+            val groups = ColorGroup.entries.filter { mask and (1 shl it.ordinal) != 0 }.chunked(4)
+            val dot = @Composable { g: ColorGroup ->
+                val selected = (active as? TrayFilter.Color)?.group == g
+                ColorDot(g, selected, stringResource(colorGroupName(g))) { onFilter(TrayFilter.Color(g)) }
+            }
+            if (layout.vertical) {
+                Column { for (grp in groups) Row { for (g in grp) dot(g) } }
+            } else {
+                Row { for (grp in groups) Column { for (g in grp) dot(g) } }
+            }
+        }
         Box(Modifier.placeAt(layout.headerRect, density), contentAlignment = Alignment.Center) {
             if (layout.vertical) {
-                // Landscape: three rows of two, then the dots.
-                Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
-                    for (row in buttons.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) { for (b in row) b() }
-                    dots()
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row { main() }
+                    if (open) {
+                        Row { choices() }
+                        dots()
+                    }
                 }
             } else {
-                // Portrait: two rows of three, then the dots.
-                Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                        for (row in buttons.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) { for (b in row) b() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column { main() }
+                    if (open) {
+                        Column { choices() }
+                        dots()
                     }
-                    dots()
                 }
             }
         }
@@ -469,19 +455,6 @@ fun TrayControls(
 private const val DOT_DP = 32 // touch cell; the dot itself is drawn smaller
 private const val TRAY_BUTTON_RADIUS_DP = 12f
 
-/**
- * In landscape the top two buttons sit in the panel's rounded top corners, only a hair inside it, so their
- * outer corner follows the panel's curve (its radius less that gap) instead of the usual 12 dp. In portrait
- * the buttons sit well inside the panel's corners and keep 12 dp all round.
- */
-private fun trayButtonShape(vertical: Boolean, index: Int): Shape {
-    val r = TRAY_BUTTON_RADIUS_DP.dp
-    if (!vertical || index > 1) return RoundedCornerShape(r)
-    val gap = (TRAY_THICKNESS_DP - 2 * TRAY_BUTTON_W_LANDSCAPE_DP - TRAY_BUTTON_GAP_DP) / 2 - PANEL_INSET_DP
-    val outer = (PANEL_RADIUS_DP - gap).coerceAtLeast(TRAY_BUTTON_RADIUS_DP).dp
-    return if (index == 0) RoundedCornerShape(topStart = outer, topEnd = r, bottomEnd = r, bottomStart = r)
-    else RoundedCornerShape(topStart = r, topEnd = outer, bottomEnd = r, bottomStart = r)
-}
 private const val PLUS_ONE_MS = 1200L
 
 /** A tray button: a colourful icon over a short label, highlighted while [selected]. [description] is for TalkBack. */
@@ -490,7 +463,7 @@ private fun TrayButton(
     icon: Int,
     label: String,
     description: String,
-    width: Dp,
+    size: DpSize,
     selected: Boolean,
     plus: Boolean,
     iconTurn: Float = 0f,
@@ -504,19 +477,19 @@ private fun TrayButton(
         shape = shape,
         color = if (selected) colors.primaryContainer else Color.Transparent,
         border = if (selected) BorderStroke(2.dp, colors.primary) else null,
-        modifier = Modifier.size(width, TRAY_BUTTON_H_DP.dp).semantics { contentDescription = description },
+        modifier = Modifier.size(size).semantics { contentDescription = description },
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 if (plus) {
                     Text("+1", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold, color = colors.primary)
                 } else {
                     Icon(
                         iconPainter(icon), contentDescription = null, tint = Color.Unspecified,
-                        modifier = Modifier.size(24.dp).rotate(iconTurn),
+                        modifier = Modifier.size(22.dp).rotate(iconTurn),
                     )
                 }
             }

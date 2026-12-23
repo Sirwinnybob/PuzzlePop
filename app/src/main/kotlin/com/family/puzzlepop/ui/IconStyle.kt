@@ -31,6 +31,7 @@ fun grownUpIcon(@DrawableRes id: Int): Int = when (id) {
     R.drawable.ic_empty_library -> R.drawable.icg_empty_library
     R.drawable.ic_favorite -> R.drawable.icg_favorite
     R.drawable.ic_favorite_off -> R.drawable.icg_favorite_off
+    R.drawable.ic_filter -> R.drawable.icg_filter
     R.drawable.ic_gallery -> R.drawable.icg_gallery
     R.drawable.ic_grownup -> R.drawable.icg_grownup
     R.drawable.ic_hint -> R.drawable.icg_hint
