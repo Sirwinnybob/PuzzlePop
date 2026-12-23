@@ -9,25 +9,47 @@
         android:strokeColor="@color/icon_sun_dark"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:pathData="M6,6 C2.5,6 2.5,12 7.5,12.5 M18,6 C21.5,6 21.5,12 16.5,12.5" />
-    <path
-        android:fillColor="@color/icon_sun"
-        android:strokeColor="@color/icon_sun_dark"
-        android:strokeWidth="1.6"
-        android:strokeLineJoin="round"
-        android:pathData="M6,3.5 L18,3.5 L18,9 C18,12.5 15.5,14.5 12,14.5 C8.5,14.5 6,12.5 6,9 Z" />
-    <path
-        android:fillColor="@color/icon_sun_light"
-        android:pathData="M8,5.5 L10,5.5 L10,9 C10,10.5 10.4,11.5 11,12 C9,11.6 8,10.5 8,9 Z" />
-    <path
-        android:fillColor="@color/icon_coral"
-        android:strokeColor="@color/icon_coral_dark"
-        android:strokeWidth="1.4"
-        android:strokeLineJoin="round"
-        android:pathData="M9,20.5 L15,20.5 L14.2,17.5 L9.8,17.5 Z" />
     <path
         android:strokeColor="@color/icon_sun_dark"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:pathData="M12,14.5 L12,17.5" />
+    <path
+        android:fillColor="@color/icon_sun"
+        android:pathData="M6,3.5 L18,3.5 L18,9 C18,12.5 15.5,14.5 12,14.5 C8.5,14.5 6,12.5 6,9 Z" />
+    <group>
+        <clip-path android:pathData="M6,3.5 L18,3.5 L18,9 C18,12.5 15.5,14.5 12,14.5 C8.5,14.5 6,12.5 6,9 Z" />
+        <path
+            android:fillColor="@color/icon_sun_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M5.3,2 L17.3,2 L17.3,7.5 C17.3,11 14.8,13 11.3,13 C7.8,13 5.3,11 5.3,7.5 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_sun_dark"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6,3.5 L18,3.5 L18,9 C18,12.5 15.5,14.5 12,14.5 C8.5,14.5 6,12.5 6,9 Z" />
+    <path
+        android:fillColor="@color/icon_white"
+        android:fillAlpha="0.95"
+        android:pathData="M12,5.2 L13,7.3 L15.2,7.5 L13.5,9 L14,11.2 L12,10 L10,11.2 L10.5,9 L8.8,7.5 L11,7.3 Z" />
+    <path
+        android:fillColor="@color/icon_coral"
+        android:strokeColor="@color/icon_coral_dark"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M9,20.5 L15,20.5 L14.2,17.5 L9.8,17.5 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.75"
+        android:pathData="M7.9,5.6 V8.6" />
 </vector>

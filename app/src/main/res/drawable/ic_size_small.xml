@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Small puzzle: a few big pieces (2 x 2). Colours come from res/values/icon_colors.xml. -->
+<!-- Small puzzle: four big interlocking pieces. Colours come from res/values/icon_colors.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,26 +7,45 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_coral"
-        android:strokeColor="@color/icon_coral_dark"
-        android:strokeWidth="1.2"
-        android:strokeLineJoin="round"
-        android:pathData="M4.40,2.00 H9.00 Q11.40,2.00 11.40,4.40 V9.00 Q11.40,11.40 9.00,11.40 H4.40 Q2.00,11.40 2.00,9.00 V4.40 Q2.00,2.00 4.40,2.00 Z" />
+        android:pathData="M5.1,2.1 L12,2.1 L12,5.5 A2.28,2.28 0 1,1 12,8.6 L12,12 L8.6,12 A2.28,2.28 0 1,0 5.5,12 L2.1,12 L2.1,5.1 A3,3 0 0,1 5.1,2.1 Z" />
     <path
         android:fillColor="@color/icon_sun"
-        android:strokeColor="@color/icon_sun_dark"
-        android:strokeWidth="1.2"
-        android:strokeLineJoin="round"
-        android:pathData="M15.00,2.00 H19.60 Q22.00,2.00 22.00,4.40 V9.00 Q22.00,11.40 19.60,11.40 H15.00 Q12.60,11.40 12.60,9.00 V4.40 Q12.60,2.00 15.00,2.00 Z" />
+        android:pathData="M12,2.1 L18.9,2.1 A3,3 0 0,1 21.9,5.1 L21.9,12 L18.5,12 A2.28,2.28 0 1,1 15.4,12 L12,12 L12,8.6 A2.28,2.28 0 1,0 12,5.5 L12,2.1 Z" />
     <path
         android:fillColor="@color/icon_sky"
-        android:strokeColor="@color/icon_sky_dark"
-        android:strokeWidth="1.2"
-        android:strokeLineJoin="round"
-        android:pathData="M4.40,12.60 H9.00 Q11.40,12.60 11.40,15.00 V19.60 Q11.40,22.00 9.00,22.00 H4.40 Q2.00,22.00 2.00,19.60 V15.00 Q2.00,12.60 4.40,12.60 Z" />
+        android:pathData="M2.1,12 L5.5,12 A2.28,2.28 0 1,1 8.6,12 L12,12 L12,15.4 A2.28,2.28 0 1,0 12,18.5 L12,21.9 L5.1,21.9 A3,3 0 0,1 2.1,18.9 L2.1,12 Z" />
     <path
         android:fillColor="@color/icon_leaf"
-        android:strokeColor="@color/icon_leaf_dark"
-        android:strokeWidth="1.2"
+        android:pathData="M12,12 L15.4,12 A2.28,2.28 0 1,0 18.5,12 L21.9,12 L21.9,18.9 A3,3 0 0,1 18.9,21.9 L12,21.9 L12,18.5 A2.28,2.28 0 1,1 12,15.4 L12,12 Z" />
+    <path
+        android:strokeColor="@color/icon_coral_dark"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M15.00,12.60 H19.60 Q22.00,12.60 22.00,15.00 V19.60 Q22.00,22.00 19.60,22.00 H15.00 Q12.60,22.00 12.60,19.60 V15.00 Q12.60,12.60 15.00,12.60 Z" />
+        android:pathData="M5.1,2.1 L12,2.1 L12,5.5 A2.28,2.28 0 1,1 12,8.6 L12,12 L8.6,12 A2.28,2.28 0 1,0 5.5,12 L2.1,12 L2.1,5.1 A3,3 0 0,1 5.1,2.1 Z" />
+    <path
+        android:strokeColor="@color/icon_sun_dark"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2.1 L18.9,2.1 A3,3 0 0,1 21.9,5.1 L21.9,12 L18.5,12 A2.28,2.28 0 1,1 15.4,12 L12,12 L12,8.6 A2.28,2.28 0 1,0 12,5.5 L12,2.1 Z" />
+    <path
+        android:strokeColor="@color/icon_sky_dark"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M2.1,12 L5.5,12 A2.28,2.28 0 1,1 8.6,12 L12,12 L12,15.4 A2.28,2.28 0 1,0 12,18.5 L12,21.9 L5.1,21.9 A3,3 0 0,1 2.1,18.9 L2.1,12 Z" />
+    <path
+        android:strokeColor="@color/icon_leaf_dark"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,12 L15.4,12 A2.28,2.28 0 1,0 18.5,12 L21.9,12 L21.9,18.9 A3,3 0 0,1 18.9,21.9 L12,21.9 L12,18.5 A2.28,2.28 0 1,1 12,15.4 L12,12 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.85"
+        android:pathData="M3.8,5 Q3.8,3.8 5,3.8" />
 </vector>

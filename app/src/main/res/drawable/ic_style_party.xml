@@ -7,6 +7,16 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_grape"
+        android:pathData="M6,6 H10.8 A1.9,1.9 0 1,1 13.2,6 H18 V11 L19.4,10.2 C21.4,8.4 23.2,11 21.4,12 C23.2,13 21.4,15.6 19.4,13.8 L18,13 V18 H6 Z" />
+    <group>
+        <clip-path android:pathData="M6,6 H10.8 A1.9,1.9 0 1,1 13.2,6 H18 V11 L19.4,10.2 C21.4,8.4 23.2,11 21.4,12 C23.2,13 21.4,15.6 19.4,13.8 L18,13 V18 H6 Z" />
+        <path
+            android:fillColor="@color/icon_grape_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M5.3,4.5 H10.1 A1.9,1.9 0 1,1 12.5,4.5 H17.3 V9.5 L18.7,8.7 C20.7,6.9 22.5,9.5 20.7,10.5 C22.5,11.5 20.7,14.1 18.7,12.3 L17.3,11.5 V16.5 H5.3 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_grape_dark"
         android:strokeWidth="1.2"
         android:strokeLineCap="round"
@@ -14,6 +24,16 @@
         android:pathData="M6,6 H10.8 A1.9,1.9 0 1,1 13.2,6 H18 V11 L19.4,10.2 C21.4,8.4 23.2,11 21.4,12 C23.2,13 21.4,15.6 19.4,13.8 L18,13 V18 H6 Z" />
     <path
         android:fillColor="@color/icon_sun"
+        android:pathData="M12,17 L13,19 L15.2,19.3 L13.6,20.8 L14,23 L12,21.9 L10,23 L10.4,20.8 L8.8,19.3 L11,19 Z" />
+    <group>
+        <clip-path android:pathData="M12,17 L13,19 L15.2,19.3 L13.6,20.8 L14,23 L12,21.9 L10,23 L10.4,20.8 L8.8,19.3 L11,19 Z" />
+        <path
+            android:fillColor="@color/icon_sun_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M11.3,15.5 L12.3,17.5 L14.5,17.8 L12.9,19.3 L13.3,21.5 L11.3,20.4 L9.3,21.5 L9.7,19.3 L8.1,17.8 L10.3,17.5 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_sun_dark"
         android:strokeWidth="1"
         android:strokeLineCap="round"

@@ -7,6 +7,16 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_teal"
+        android:pathData="M6,6 H10.8 A1.9,1.9 0 1,1 13.2,6 H18 V10.8 A1.9,1.9 0 1,1 18,13.2 V18 H13.2 A1.9,1.9 0 1,0 10.8,18 H6 V13.2 A1.9,1.9 0 1,0 6,10.8 Z" />
+    <group>
+        <clip-path android:pathData="M6,6 H10.8 A1.9,1.9 0 1,1 13.2,6 H18 V10.8 A1.9,1.9 0 1,1 18,13.2 V18 H13.2 A1.9,1.9 0 1,0 10.8,18 H6 V13.2 A1.9,1.9 0 1,0 6,10.8 Z" />
+        <path
+            android:fillColor="@color/icon_teal_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M5.3,4.5 H10.1 A1.9,1.9 0 1,1 12.5,4.5 H17.3 V9.3 A1.9,1.9 0 1,1 17.3,11.7 V16.5 H12.5 A1.9,1.9 0 1,0 10.1,16.5 H5.3 V11.7 A1.9,1.9 0 1,0 5.3,9.3 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_teal_dark"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"

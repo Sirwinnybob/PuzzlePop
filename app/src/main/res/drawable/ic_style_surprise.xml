@@ -7,20 +7,33 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_sky"
+        android:pathData="M4,11 H20 V21 H4 Z" />
+    <group>
+        <clip-path android:pathData="M4,11 H20 V21 H4 Z" />
+        <path
+            android:fillColor="@color/icon_sky_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M3.3,9.5 H19.3 V19.5 H3.3 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_sky_dark"
         android:strokeWidth="1.2"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M4,11 H20 V21 H4 Z" />
     <path
         android:fillColor="@color/icon_coral"
         android:strokeColor="@color/icon_coral_dark"
         android:strokeWidth="1.2"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M3,7.5 H21 V11 H3 Z" />
     <path
         android:fillColor="@color/icon_coral"
         android:strokeColor="@color/icon_coral_dark"
         android:strokeWidth="1.1"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M10.5,7.5 H13.5 V21 H10.5 Z" />
     <path
@@ -34,6 +47,7 @@
         android:fillColor="@color/icon_white"
         android:strokeColor="@color/icon_sun_dark"
         android:strokeWidth="0.7"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M19.5,12.5 L20.1,14.2 L21.8,14.8 L20.1,15.4 L19.5,17.1 L18.9,15.4 L17.2,14.8 L18.9,14.2 Z" />
 </vector>

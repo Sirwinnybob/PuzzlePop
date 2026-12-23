@@ -1,17 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Colours: a round palette split into five colour wedges. Colours come from res/values/icon_colors.xml. -->
+<!-- Colours: a painter's palette with blobs of paint. Colours come from res/values/icon_colors.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:fillColor="@color/icon_coral" android:pathData="M12,12 L12,2.5 A9.5,9.5 0 0,1 21.04,9.07 Z" />
-    <path android:fillColor="@color/icon_sun" android:pathData="M12,12 L21.04,9.07 A9.5,9.5 0 0,1 17.59,19.7 Z" />
-    <path android:fillColor="@color/icon_leaf" android:pathData="M12,12 L17.59,19.7 A9.5,9.5 0 0,1 6.41,19.7 Z" />
-    <path android:fillColor="@color/icon_sky" android:pathData="M12,12 L6.41,19.7 A9.5,9.5 0 0,1 2.96,9.07 Z" />
-    <path android:fillColor="@color/icon_grape" android:pathData="M12,12 L2.96,9.07 A9.5,9.5 0 0,1 12,2.5 Z" />
     <path
-        android:strokeColor="@color/icon_ink"
-        android:strokeWidth="1.0"
-        android:pathData="M12,2.5 A9.5,9.5 0 1,1 11.99,2.5 Z" />
+        android:fillColor="@color/icon_sun_light"
+        android:pathData="M12,2.6 C6.2,2.6 2,6.8 2,12 C2,17.4 6.4,21.4 11.4,21.4 C13.6,21.4 14.7,20 14.3,18.3 C13.9,16.6 14.9,15.5 16.6,15.5 L18.6,15.5 C20.8,15.5 22,13.8 22,11.6 C22,6.4 17.4,2.6 12,2.6 Z" />
+    <group>
+        <clip-path android:pathData="M12,2.6 C6.2,2.6 2,6.8 2,12 C2,17.4 6.4,21.4 11.4,21.4 C13.6,21.4 14.7,20 14.3,18.3 C13.9,16.6 14.9,15.5 16.6,15.5 L18.6,15.5 C20.8,15.5 22,13.8 22,11.6 C22,6.4 17.4,2.6 12,2.6 Z" />
+        <path
+            android:fillColor="@color/icon_sun_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M11.3,1.1 C5.5,1.1 1.3,5.3 1.3,10.5 C1.3,15.9 5.7,19.9 10.7,19.9 C12.9,19.9 14,18.5 13.6,16.8 C13.2,15.1 14.2,14 15.9,14 L17.9,14 C20.1,14 21.3,12.3 21.3,10.1 C21.3,4.9 16.7,1.1 11.3,1.1 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_sun_dark"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2.6 C6.2,2.6 2,6.8 2,12 C2,17.4 6.4,21.4 11.4,21.4 C13.6,21.4 14.7,20 14.3,18.3 C13.9,16.6 14.9,15.5 16.6,15.5 L18.6,15.5 C20.8,15.5 22,13.8 22,11.6 C22,6.4 17.4,2.6 12,2.6 Z" />
+    <path
+        android:fillColor="@color/icon_coral"
+        android:pathData="M4.3,12.4 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0 Z" />
+    <path
+        android:fillColor="@color/icon_sky"
+        android:pathData="M6.8,7.3 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0 Z" />
+    <path
+        android:fillColor="@color/icon_leaf"
+        android:pathData="M12.3,6.9 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0 Z" />
+    <path
+        android:fillColor="@color/icon_grape"
+        android:pathData="M15.9,11.1 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0 Z" />
+    <path
+        android:fillColor="@color/icon_pink"
+        android:pathData="M8,17.2 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z" />
+    <path
+        android:fillColor="@color/icon_white"
+        android:fillAlpha="0.85"
+        android:pathData="M5.25,11.7 a0.55,0.55 0 1,0 1.1,0 a0.55,0.55 0 1,0 -1.1,0 Z" />
+    <path
+        android:fillColor="@color/icon_white"
+        android:fillAlpha="0.85"
+        android:pathData="M7.75,6.6 a0.55,0.55 0 1,0 1.1,0 a0.55,0.55 0 1,0 -1.1,0 Z" />
+    <path
+        android:fillColor="@color/icon_white"
+        android:fillAlpha="0.85"
+        android:pathData="M13.25,6.2 a0.55,0.55 0 1,0 1.1,0 a0.55,0.55 0 1,0 -1.1,0 Z" />
+    <path
+        android:fillColor="@color/icon_white"
+        android:fillAlpha="0.85"
+        android:pathData="M16.85,10.4 a0.55,0.55 0 1,0 1.1,0 a0.55,0.55 0 1,0 -1.1,0 Z" />
+    <path
+        android:fillColor="@color/icon_white"
+        android:fillAlpha="0.85"
+        android:pathData="M8.65,16.5 a0.55,0.55 0 1,0 1.1,0 a0.55,0.55 0 1,0 -1.1,0 Z" />
 </vector>

@@ -9,11 +9,14 @@
         android:strokeColor="@color/icon_sky_dark"
         android:strokeWidth="2"
         android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:pathData="M9.5,2.6 L14.5,2.6 M12,2.8 L12,5.2" />
     <path
         android:fillColor="@color/icon_sky_light"
         android:strokeColor="@color/icon_sky_dark"
         android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
         android:pathData="M4,13.6 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
     <path
         android:fillColor="@color/icon_sun"

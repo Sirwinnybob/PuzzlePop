@@ -7,6 +7,16 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_sky"
+        android:pathData="M6.1,5.4 H8.93 A1.9,1.9 0 1,1 11.33,5.4 H17.3 A1.7,1.7 0 0,1 19,7.1 V10.38 A1.9,1.9 0 1,0 19,12.78 V18.9 A1.7,1.7 0 0,1 17.3,20.6 H11.33 A1.9,1.9 0 1,0 8.93,20.6 H6.1 A1.7,1.7 0 0,1 4.4,18.9 V12.78 A1.9,1.9 0 1,1 4.4,10.38 V7.1 A1.7,1.7 0 0,1 6.1,5.4 Z" />
+    <group>
+        <clip-path android:pathData="M6.1,5.4 H8.93 A1.9,1.9 0 1,1 11.33,5.4 H17.3 A1.7,1.7 0 0,1 19,7.1 V10.38 A1.9,1.9 0 1,0 19,12.78 V18.9 A1.7,1.7 0 0,1 17.3,20.6 H11.33 A1.9,1.9 0 1,0 8.93,20.6 H6.1 A1.7,1.7 0 0,1 4.4,18.9 V12.78 A1.9,1.9 0 1,1 4.4,10.38 V7.1 A1.7,1.7 0 0,1 6.1,5.4 Z" />
+        <path
+            android:fillColor="@color/icon_sky_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M5.4,3.9 H8.23 A1.9,1.9 0 1,1 10.63,3.9 H16.6 A1.7,1.7 0 0,1 18.3,5.6 V8.88 A1.9,1.9 0 1,0 18.3,11.28 V17.4 A1.7,1.7 0 0,1 16.6,19.1 H10.63 A1.9,1.9 0 1,0 8.23,19.1 H5.4 A1.7,1.7 0 0,1 3.7,17.4 V11.28 A1.9,1.9 0 1,1 3.7,8.88 V5.6 A1.7,1.7 0 0,1 5.4,3.9 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_sky_dark"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"

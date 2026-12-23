@@ -58,6 +58,16 @@
         android:pathData="M12,108 L31.6,51.6 Q66,54 68.4,88.4 Z" />
     <path
         android:fillColor="@color/icon_coral"
+        android:pathData="M31.6,51.6 Q66,54 68.4,88.4 Q40,80 31.6,51.6 Z" />
+    <group>
+        <clip-path android:pathData="M31.6,51.6 Q66,54 68.4,88.4 Q40,80 31.6,51.6 Z" />
+        <path
+            android:fillColor="@color/icon_coral_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-120,-120 H240 V240 H-120 Z M28.1,44.1 Q62.5,46.5 64.9,80.9 Q36.5,72.5 28.1,44.1 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_coral_dark"
         android:strokeWidth="4"
         android:strokeLineCap="round"
@@ -72,6 +82,16 @@
         android:pathData="M20,98 L34,62" />
     <path
         android:fillColor="@color/icon_sun"
+        android:pathData="M86,11 L89.29,19.47 L98.36,19.98 L91.33,25.73 L93.64,34.52 L86,29.6 L78.36,34.52 L80.67,25.73 L73.64,19.98 L82.71,19.47 Z" />
+    <group>
+        <clip-path android:pathData="M86,11 L89.29,19.47 L98.36,19.98 L91.33,25.73 L93.64,34.52 L86,29.6 L78.36,34.52 L80.67,25.73 L73.64,19.98 L82.71,19.47 Z" />
+        <path
+            android:fillColor="@color/icon_sun_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-120,-120 H240 V240 H-120 Z M82.5,3.5 L85.79,11.97 L94.86,12.48 L87.83,18.23 L90.14,27.02 L82.5,22.1 L74.86,27.02 L77.17,18.23 L70.14,12.48 L79.21,11.97 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_sun_dark"
         android:strokeWidth="3"
         android:strokeLineCap="round"

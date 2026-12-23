@@ -7,6 +7,16 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_sun"
+        android:pathData="M12,3 C8.4,3 5.8,5.6 5.8,9 C5.8,11.3 7,12.7 8.1,13.9 C8.7,14.6 9,15.2 9,16 L15,16 C15,15.2 15.3,14.6 15.9,13.9 C17,12.7 18.2,11.3 18.2,9 C18.2,5.6 15.6,3 12,3 Z" />
+    <group>
+        <clip-path android:pathData="M12,3 C8.4,3 5.8,5.6 5.8,9 C5.8,11.3 7,12.7 8.1,13.9 C8.7,14.6 9,15.2 9,16 L15,16 C15,15.2 15.3,14.6 15.9,13.9 C17,12.7 18.2,11.3 18.2,9 C18.2,5.6 15.6,3 12,3 Z" />
+        <path
+            android:fillColor="@color/icon_sun_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M11.3,1.5 C7.7,1.5 5.1,4.1 5.1,7.5 C5.1,9.8 6.3,11.2 7.4,12.4 C8,13.1 8.3,13.7 8.3,14.5 L14.3,14.5 C14.3,13.7 14.6,13.1 15.2,12.4 C16.3,11.2 17.5,9.8 17.5,7.5 C17.5,4.1 14.9,1.5 11.3,1.5 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_sun_dark"
         android:strokeWidth="1.5"
         android:strokeLineCap="round"
@@ -15,6 +25,26 @@
     <path
         android:fillColor="@color/icon_sun_light"
         android:pathData="M8.4,7.6 C8.9,5.9 10.2,4.9 11.6,4.7 C10.2,5.4 9.4,6.4 9.2,7.9 Z" />
+    <path
+        android:fillColor="@color/icon_ink"
+        android:pathData="M9.15,9.6 a0.85,0.85 0 1,0 1.7,0 a0.85,0.85 0 1,0 -1.7,0 Z" />
+    <path
+        android:fillColor="@color/icon_ink"
+        android:pathData="M13.15,9.6 a0.85,0.85 0 1,0 1.7,0 a0.85,0.85 0 1,0 -1.7,0 Z" />
+    <path
+        android:strokeColor="@color/icon_ink"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M10.7,11.3 Q12,12.9 13.3,11.3" />
+    <path
+        android:fillColor="@color/icon_blush"
+        android:fillAlpha="0.85"
+        android:pathData="M7.6,11.2 a0.8,0.6 0 1,0 1.6,0 a0.8,0.6 0 1,0 -1.6,0 Z" />
+    <path
+        android:fillColor="@color/icon_blush"
+        android:fillAlpha="0.85"
+        android:pathData="M14.8,11.2 a0.8,0.6 0 1,0 1.6,0 a0.8,0.6 0 1,0 -1.6,0 Z" />
     <path
         android:fillColor="@color/icon_grape"
         android:strokeColor="@color/icon_grape_dark"

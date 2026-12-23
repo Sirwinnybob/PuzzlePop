@@ -7,6 +7,16 @@
     android:viewportHeight="120">
     <path
         android:fillColor="@color/icon_grape"
+        android:pathData="M26,20 H94 Q108,20 108,34 V88 Q108,102 94,102 H26 Q12,102 12,88 V34 Q12,20 26,20 Z" />
+    <group>
+        <clip-path android:pathData="M26,20 H94 Q108,20 108,34 V88 Q108,102 94,102 H26 Q12,102 12,88 V34 Q12,20 26,20 Z" />
+        <path
+            android:fillColor="@color/icon_grape_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-120,-120 H240 V240 H-120 Z M22.5,12.5 H90.5 Q104.5,12.5 104.5,26.5 V80.5 Q104.5,94.5 90.5,94.5 H22.5 Q8.5,94.5 8.5,80.5 V26.5 Q8.5,12.5 22.5,12.5 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_grape_dark"
         android:strokeWidth="4"
         android:strokeLineCap="round"
@@ -14,6 +24,16 @@
         android:pathData="M26,20 H94 Q108,20 108,34 V88 Q108,102 94,102 H26 Q12,102 12,88 V34 Q12,20 26,20 Z" />
     <path
         android:fillColor="@color/icon_sky_light"
+        android:pathData="M29,31 H91 Q97,31 97,37 V85 Q97,91 91,91 H29 Q23,91 23,85 V37 Q23,31 29,31 Z" />
+    <group>
+        <clip-path android:pathData="M29,31 H91 Q97,31 97,37 V85 Q97,91 91,91 H29 Q23,91 23,85 V37 Q23,31 29,31 Z" />
+        <path
+            android:fillColor="@color/icon_sky_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-120,-120 H240 V240 H-120 Z M25.5,23.5 H87.5 Q93.5,23.5 93.5,29.5 V77.5 Q93.5,83.5 87.5,83.5 H25.5 Q19.5,83.5 19.5,77.5 V29.5 Q19.5,23.5 25.5,23.5 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_grape_dark"
         android:strokeWidth="3"
         android:strokeLineCap="round"

@@ -7,6 +7,16 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@color/icon_grape"
+        android:pathData="M6.43,5.06 L20.25,2.87 L21.97,13.74 L8.15,15.93 Z" />
+    <group>
+        <clip-path android:pathData="M6.43,5.06 L20.25,2.87 L21.97,13.74 L8.15,15.93 Z" />
+        <path
+            android:fillColor="@color/icon_grape_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M5.73,3.56 L19.55,1.37 L21.27,12.24 L7.45,14.43 Z" />
+    </group>
+    <path
         android:strokeColor="@color/icon_grape_dark"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
