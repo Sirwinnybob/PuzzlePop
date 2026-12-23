@@ -23,11 +23,11 @@ internal val CONFETTI_COLORS = arrayOf(
 )
 
 /**
- * A burst of falling confetti that plays once for [durationMs] and then draws nothing. Particle state is
+ * A burst of falling confetti that starts after [startMs], plays once for [durationMs] and then draws nothing. Particle state is
  * preallocated; each frame only bumps a clock read inside the draw lambda (no recomposition).
  */
 @Composable
-fun Confetti(modifier: Modifier = Modifier, durationMs: Long = 3000, count: Int = 180) {
+fun Confetti(modifier: Modifier = Modifier, durationMs: Long = 3000, count: Int = 180, startMs: Long = 0) {
     val density = LocalDensity.current.density
     val p = remember(count) { Particles(count, Random(System.nanoTime())) }
     val elapsedNanos = remember { mutableLongStateOf(0L) }
@@ -36,7 +36,8 @@ fun Confetti(modifier: Modifier = Modifier, durationMs: Long = 3000, count: Int 
         var start = -1L
         while (true) {
             val now = withFrameNanos { it }
-            if (start < 0) start = now
+            if (start < 0) start = now + startMs * 1_000_000
+            if (now < start) continue
             elapsedNanos.longValue = now - start
             if (now - start > durationMs * 1_000_000) break
         }
@@ -44,7 +45,7 @@ fun Confetti(modifier: Modifier = Modifier, durationMs: Long = 3000, count: Int 
     Canvas(modifier) {
         val tNanos = elapsedNanos.longValue
         val t = tNanos / 1e9f
-        if (tNanos > durationMs * 1_000_000) return@Canvas
+        if (tNanos == 0L || tNanos > durationMs * 1_000_000) return@Canvas
         // Fade out over the last half second.
         val alpha = ((durationMs / 1000f - t) / 0.5f).coerceIn(0f, 1f)
         val w = size.width

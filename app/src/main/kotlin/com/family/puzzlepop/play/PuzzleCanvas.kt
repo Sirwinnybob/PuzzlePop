@@ -91,6 +91,12 @@ private const val SHADOW_FAR_ALPHA = 0.30f
 private const val SHADOW_OFFSET_FRACTION = 0.015f
 private const val GLOW_COLOR_RGB = 0x00FFC040
 private const val FIT_ANIM_NANOS = 220_000_000L
+
+/** The slower ease to the finished picture, the height kept free under it, and the space around it. */
+private const val FINISH_FIT_NANOS = 700_000_000L
+private const val FINISH_CARD_DP = 190f
+private const val FINISH_CARD_MAX = 0.35f
+private const val FINISH_PADDING_DP = 28f
 private const val MAX_REST_ZOOM_DRIFT = 0.25f
 private const val OVERSCAN_FRACTION = 0.25f
 /** A touch whose contact is longer than this (dp, MotionEvent touchMajor) at touch-down is a palm. */
@@ -228,6 +234,8 @@ fun PuzzleCanvas(
     kid: Boolean = false,
     /** Aspect (w/h) of the box card when it sits at its default corner, else 0: that corner is kept clear of table. */
     boxCardAspect: Float = 0f,
+    /** The finish show to play on the picture, from the moment this is set. */
+    finish: FinishShow? = null,
     /** Screen rects the box picture must stay out of (board, tray); updated when the camera settles. */
     onAvoid: (List<androidx.compose.ui.geometry.Rect>) -> Unit = {},
     /** Speed test only: receives a handle that moves the camera and lifts pieces from code (null again on dispose). */
@@ -274,6 +282,7 @@ fun PuzzleCanvas(
     val masks = remember(rendered) { PieceMasks(bitmaps, rendered.scale, cellMin) }
     val drags = remember { DragSlots() }
     val bursts = remember { Bursts(scope) }
+    val lastLock = remember { floatArrayOf(boardW / 2, boardH / 2) } // where the newest piece went in (world)
     // Pointers that went down on a tray piece and haven't moved yet: grabX/grabY hold the down position (screen).
     val pendingTray = remember { DragSlots() }
     val trayList = remember(n) { TrayList(n) }
@@ -469,6 +478,8 @@ fun PuzzleCanvas(
             }
             lf.lock((l + r) / 2, (t + b) / 2)
             bursts.lock((l + r) / 2, (t + b) / 2, kid)
+            lastLock[0] = (l + r) / 2
+            lastLock[1] = (t + b) / 2
         } else {
             lf.drop()
         }
@@ -646,8 +657,8 @@ fun PuzzleCanvas(
         vm.onDrag(p, cx.coerceIn(t.left, t.right) - cx, cy.coerceIn(t.top, t.bottom) - cy)
     }
 
-    /** Moves the camera to [target], eased over [FIT_ANIM_NANOS] (or at once). */
-    fun animateCamera(target: Camera, animate: Boolean) {
+    /** Moves the camera to [target], eased over [nanos] (or at once). */
+    fun animateCamera(target: Camera, animate: Boolean, nanos: Long = FIT_ANIM_NANOS) {
         view.cameraAnim?.cancel()
         val from = view.camera
         if (!animate || from == null) {
@@ -660,7 +671,7 @@ fun PuzzleCanvas(
             while (true) {
                 val now = withFrameNanos { it }
                 if (start < 0) start = now
-                val f = ((now - start).toFloat() / FIT_ANIM_NANOS).coerceIn(0f, 1f)
+                val f = ((now - start).toFloat() / nanos).coerceIn(0f, 1f)
                 val e = 1f - (1f - f) * (1f - f) * (1f - f) // ease-out cubic
                 view.camera = Camera(
                     from.scale + (target.scale - from.scale) * e,
@@ -1500,6 +1511,17 @@ fun PuzzleCanvas(
                 }
                 if (saved) nc.restore()
             } }
+        }
+        if (finish != null) {
+            // Ease to the whole picture, with room under it for the "Puzzle complete" card.
+            LaunchedEffect(finish) {
+                if (view.viewport == Size.Zero) return@LaunchedEffect
+                val vp = view.viewport
+                val card = minOf(FINISH_CARD_DP * density, FINISH_CARD_MAX * vp.height)
+                val area = androidx.compose.ui.geometry.Rect(0f, 0f, vp.width, vp.height - card)
+                animateCamera(Camera.fitIn(com.family.puzzlepop.engine.Box(0f, 0f, boardW, boardH), area, FINISH_PADDING_DP * density), animate = true, nanos = FINISH_FIT_NANOS)
+            }
+            FinishPicture(finish, { view.camera }, layout, Offset(lastLock[0], lastLock[1]), bitmaps, drawW, drawH)
         }
         BurstLayer(bursts) { view.camera }
     }

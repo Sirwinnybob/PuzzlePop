@@ -98,6 +98,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.TransformOrigin
 import com.family.puzzlepop.ui.PopIns
 import com.family.puzzlepop.ui.popIn
@@ -130,6 +131,12 @@ fun PlayScreen(
     val boxShown by vm.boxShown.collectAsState()
     val boxPos by vm.boxPos.collectAsState()
     var avoid by remember { mutableStateOf<List<Rect>>(emptyList()) }
+    // The finish show plays once: turning the tablet afterwards doesn't start it again (it would be silent).
+    var showPlayed by rememberSaveable { mutableStateOf(false) }
+    val finishShow = remember(ui.celebrate) {
+        if (!ui.celebrate || showPlayed) null else if (ui.bigParty) FinishShow.BIG else FinishShow.SIMPLE
+    }
+    LaunchedEffect(finishShow) { if (finishShow != null) showPlayed = true }
 
     val timeVm = rememberKidTimeViewModel()
     val timeStatus by timeVm.status.collectAsState()
@@ -216,6 +223,7 @@ fun PlayScreen(
                 else -> PuzzleCanvas(vm, rendered, peeking = { peeking.value }, modifier = Modifier.fillMaxSize(), showTray = opts.showTray, kid = kid,
                     // Only the kid's fixed card keeps table out from under it; the grown-up's card goes anywhere.
                     boxCardAspect = if (boxShown && kid) rendered.ghost.let { it.width.toFloat() / it.height } else 0f,
+                    finish = finishShow,
                     onAvoid = { avoid = it })
             }
             if (rendered != null && boxShown) {
@@ -233,12 +241,14 @@ fun PlayScreen(
                 MilestoneCheer(ui.placed, ui.total, Modifier.align(Alignment.BottomCenter))
             }
             if (ui.complete && rendered != null) {
-                if (ui.celebrate) {
-                    if (ui.bigParty) Celebration(Modifier.fillMaxSize()) else Confetti(Modifier.fillMaxSize())
+                when (finishShow) {
+                    FinishShow.BIG -> Celebration(Modifier.fillMaxSize())
+                    FinishShow.SIMPLE -> Confetti(Modifier.fillMaxSize(), startMs = (CHIME_LAND_S * 1000).toLong())
+                    null -> Unit
                 }
-                var showCard by remember { mutableStateOf(!ui.celebrate) }
+                var showCard by remember { mutableStateOf(finishShow == null) }
                 LaunchedEffect(Unit) {
-                    delay(700) // let the last snap and bounce land first
+                    delay(finishShow?.cardAtMs ?: 0) // first a good look at the picture; the card comes with the big chord
                     showCard = true
                 }
                 DoneOverlay(
