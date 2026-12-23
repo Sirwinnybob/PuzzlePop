@@ -13,6 +13,7 @@ Writes 44.1 kHz 16-bit WAVs, mono unless noted, normalised to a -6 dBFS peak unl
   tray.wav    50 ms soft, low click (a piece goes into the tray), quieter than the others
   land.wav    80 ms muffled "tup" (a piece is put down without fitting), the quietest of all
   hint.wav    0.5 s soft two-note chime (the helper shows a piece and its spot)
+  splash.wav  0.35 s soft watery "bloop", three quick rising bubbles (draw mode's paint bucket), -10 dBFS
 The two finish sounds' times are mirrored in app/.../play/Celebration.kt, so the show stays in step. Keep each
 under 1 MB of samples (5.9 s of stereo): Android's SoundPool cuts longer ones off.
 The output is deterministic, so re-running produces identical files.
@@ -430,6 +431,20 @@ def chime():
     return fade_edges(buf, fade_out_s=0.04)
 
 
+def splash():
+    """A friendly watery "bloop": three quick bubbles, each a sine sliding upwards and dying fast."""
+    n = int(RATE * 0.35)
+    buf = [0.0] * n
+    for start, f0, f1, decay, amp in ((0.000, 240, 620, 0.050, 1.0), (0.085, 360, 880, 0.038, 0.7), (0.160, 470, 1150, 0.032, 0.5)):
+        s0 = int(start * RATE)
+        phase = 0.0
+        for i in range(s0, n):
+            t = (i - s0) / RATE
+            phase += 2 * math.pi * (f0 + (f1 - f0) * min(1.0, t / (2.2 * decay))) / RATE
+            buf[i] += amp * min(1.0, t / 0.006) * math.exp(-t / decay) * math.sin(phase)
+    return fade_edges(buf, fade_out_s=0.03)
+
+
 def write(path, buf, peak_db=-6):
     """[buf] is one list of samples, or [left, right]."""
     chans = buf if isinstance(buf[0], list) else [buf]
@@ -454,6 +469,7 @@ def main():
     write(out / "tray.wav", tray_click(), peak_db=-12)
     write(out / "land.wav", tup(), peak_db=-12)
     write(out / "hint.wav", chime())
+    write(out / "splash.wav", splash(), peak_db=-10)
 
 
 if __name__ == "__main__":

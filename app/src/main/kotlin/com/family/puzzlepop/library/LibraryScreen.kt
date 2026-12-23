@@ -118,6 +118,7 @@ import com.family.puzzlepop.play.formatElapsed
 import com.family.puzzlepop.data.PhotoEntity
 import com.family.puzzlepop.newpuzzle.NewPuzzleSheet
 import com.family.puzzlepop.newpuzzle.NewPuzzleViewModel
+import com.family.puzzlepop.draw.isDrawing
 import java.io.File
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -425,7 +426,8 @@ private fun LibraryGrid(
         }
         item(key = "pick-title", span = { GridItemSpan(maxLineSpan) }) { PickTitle(short) }
         item(key = "add") { AddPhotoTile(compact = compact || short, onClick = onAddPhoto) }
-        items(ui.photos, key = { it.id }) { photo ->
+        val (drawings, photos) = ui.photos.partition { isDrawing(it.id) }
+        val tile: @Composable (PhotoEntity) -> Unit = { photo ->
             PhotoTile(
                 photo = photo,
                 thumb = vm.thumbFile(photo),
@@ -435,6 +437,11 @@ private fun LibraryGrid(
                 onToggleKid = { vm.toggleKidApproved(photo) },
                 onDelete = { onAskDelete(photo) },
             )
+        }
+        items(photos, key = { it.id }) { tile(it) }
+        if (drawings.isNotEmpty()) {
+            item(key = "drawings-title", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.library_drawings)) }
+            items(drawings, key = { it.id }) { tile(it) }
         }
     }
 }

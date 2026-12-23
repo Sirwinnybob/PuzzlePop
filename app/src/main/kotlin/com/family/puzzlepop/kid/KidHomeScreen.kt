@@ -75,6 +75,7 @@ import com.family.puzzlepop.PuzzlePopApp
 import com.family.puzzlepop.R
 import com.family.puzzlepop.data.PhotoEntity
 import com.family.puzzlepop.data.PuzzleEntity
+import com.family.puzzlepop.draw.CrayonCircle
 import com.family.puzzlepop.library.ThumbImage
 import com.family.puzzlepop.ui.PopIns
 import com.family.puzzlepop.ui.TappableMascot
@@ -93,7 +94,7 @@ import kotlinx.coroutines.launch
 
 /** The cheerful palette for kid screens: (fill, border) pairs from res/values/icon_colors.xml. */
 @Composable
-private fun kidPalette(): List<Pair<Color, Color>> = listOf(
+internal fun kidPalette(): List<Pair<Color, Color>> = listOf(
     colorResource(R.color.icon_coral_light) to colorResource(R.color.icon_coral),
     colorResource(R.color.icon_sun_light) to colorResource(R.color.icon_sun),
     colorResource(R.color.icon_sky_light) to colorResource(R.color.icon_sky),
@@ -108,10 +109,11 @@ private fun kidPalette(): List<Pair<Color, Color>> = listOf(
  *
  * @param onOpenPuzzle opens a puzzle in kid play.
  * @param onLeave called after the gate was passed and kid mode has been switched off.
+ * @param onDraw opens draw mode with a drawing to carry on with, or null for a new one.
  * @param startWith a photo to open the size picker for straight away (store screenshots).
  */
 @Composable
-fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit, startWith: String? = null) {
+fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit, onDraw: (String?) -> Unit, startWith: String? = null) {
     val context = LocalContext.current
     val container = (context.applicationContext as PuzzlePopApp).container
     val vm: KidHomeViewModel = viewModel(factory = KidHomeViewModel.factory(container))
@@ -146,6 +148,7 @@ fun KidHomeScreen(onOpenPuzzle: (String) -> Unit, onLeave: () -> Unit, startWith
                 strip = strip,
                 onOpenPuzzle = onOpenPuzzle,
                 onPick = { vm.reset(); pickedId = it.id },
+                onDraw = onDraw,
             )
         } else {
             SizePicker(
@@ -178,10 +181,16 @@ internal fun Modifier.grownUpChip(): Modifier = background(Color.White.copy(alph
 /** The leaf green in [kidPalette]. */
 private const val HERO_COLOUR = 3
 
-/** A tile after the big one: an unfinished [puzzle], or (null) a photo to make one from. */
-private class HomeTile(val photo: PhotoEntity, val puzzle: PuzzleEntity?, val colour: Int) {
-    val key: String = puzzle?.id ?: photo.id
+/**
+ * A tile after the big one: an unfinished [puzzle], a [drawing] to carry on with, a photo to make a puzzle from, or
+ * (no [photo]) a new drawing.
+ */
+private class HomeTile(val photo: PhotoEntity?, val puzzle: PuzzleEntity?, val colour: Int, val drawing: Boolean = false) {
+    val key: String = puzzle?.id ?: photo?.id ?: "new-drawing"
 }
+
+/** The purple in [kidPalette], for the "new drawing" tile. */
+private const val DRAW_COLOUR = 4
 
 /**
  * The tiles. Landscape puts the big unfinished puzzle on two columns by two rows with smaller ones beside it;
@@ -199,6 +208,7 @@ private fun KidTiles(
     strip: Dp,
     onOpenPuzzle: (String) -> Unit,
     onPick: (PhotoEntity) -> Unit,
+    onDraw: (String?) -> Unit,
 ) {
     val short = isShortLandscape()
     val gap = if (short) 16.dp else 24.dp
@@ -219,8 +229,9 @@ private fun KidTiles(
 
         val hero = ui.inProgress.firstOrNull()
         // Puzzles carry on round the palette after the hero's green; photos start at coral.
-        val tiles = ui.inProgress.drop(1).mapIndexed { i, it -> HomeTile(it.photo, it.puzzle, HERO_COLOUR + 1 + i) } +
-            ui.photos.mapIndexed { i, it -> HomeTile(it, null, i) }
+        val tiles = (if (ui.drawingOn) listOf(HomeTile(null, null, DRAW_COLOUR, drawing = true)) else emptyList()) +
+            ui.inProgress.drop(1).mapIndexed { i, it -> HomeTile(it.photo, it.puzzle, HERO_COLOUR + 1 + i) } +
+            (ui.drawings.map { it to true } + ui.photos.map { it to false }).mapIndexed { i, (it, drawing) -> HomeTile(it, null, i, drawing) }
         var space = height - strip
         val wideHeroHeight = min(width * 0.75f, space * 0.5f)
         if (hero != null && !landscape) space -= wideHeroHeight + gap
@@ -240,14 +251,32 @@ private fun KidTiles(
                         KidTile(
                             fill = fill,
                             edge = edge,
-                            a11y = stringResource(if (tile.puzzle != null) R.string.library_keep_playing else R.string.kid_photo_a11y),
-                            onClick = { if (tile.puzzle != null) onOpenPuzzle(tile.puzzle.id) else onPick(tile.photo) },
+                            a11y = stringResource(
+                                when {
+                                    tile.puzzle != null -> R.string.library_keep_playing
+                                    tile.photo == null -> R.string.draw_new_a11y
+                                    tile.drawing -> R.string.draw_open_a11y
+                                    else -> R.string.kid_photo_a11y
+                                },
+                            ),
+                            onClick = {
+                                when {
+                                    tile.puzzle != null -> onOpenPuzzle(tile.puzzle.id)
+                                    tile.drawing || tile.photo == null -> onDraw(tile.photo?.id)
+                                    else -> onPick(tile.photo)
+                                }
+                            },
                             modifier = Modifier.size(cell, rowHeight).popIn(popIns, tile.key, index),
                         ) {
-                            ThumbImage(vm.thumbFile(tile.photo), Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp)))
-                            if (tile.puzzle != null) {
-                                PlayCircle(if (short) 40.dp else 56.dp, Modifier.align(Alignment.BottomStart).padding(16.dp))
+                            val inside = Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(24.dp))
+                            if (tile.photo == null) {
+                                NewDrawing(inside)
+                            } else {
+                                ThumbImage(vm.thumbFile(tile.photo), inside)
                             }
+                            val badge = Modifier.align(Alignment.BottomStart).padding(16.dp)
+                            if (tile.puzzle != null) PlayCircle(if (short) 40.dp else 56.dp, badge)
+                            else if (tile.drawing && tile.photo != null) CrayonCircle(if (short) 40.dp else 56.dp, badge)
                         }
                     }
                 }
@@ -273,7 +302,7 @@ private fun KidTiles(
                     TappableMascot(R.drawable.ic_kid_mode, Modifier.offset(y = (strip - mascot) / 2).size(mascot))
                 }
             }
-            if (ui.loaded && ui.photos.isEmpty()) {
+            if (ui.loaded && ui.photos.isEmpty() && tiles.isEmpty()) {
                 item(key = "empty") {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -345,7 +374,7 @@ internal fun EnsureKidModeOn() {
 
 /** A big rounded picture with a thick coloured border; [content] is the picture and whatever lies on it. */
 @Composable
-private fun KidTile(
+internal fun KidTile(
     fill: Color,
     edge: Color,
     a11y: String,
@@ -404,6 +433,16 @@ private fun HeroTile(
     }
 }
 
+/** White paper with a rainbow and a crayon: draw something new. */
+@Composable
+private fun NewDrawing(modifier: Modifier) {
+    BoxWithConstraints(modifier.background(Color.White)) {
+        val side = min(maxWidth, maxHeight)
+        Icon(iconPainter(R.drawable.ic_sort_color), null, Modifier.align(Alignment.Center).offset(x = side * -0.12f, y = side * 0.1f).size(side * 0.7f), Color.Unspecified)
+        Icon(iconPainter(R.drawable.ic_crayon), null, Modifier.align(Alignment.Center).offset(x = side * 0.24f, y = side * -0.14f).size(side * 0.56f), Color.Unspecified)
+    }
+}
+
 /** The white "keep playing" button; decoration only, the whole tile is the target. */
 @Composable
 private fun PlayCircle(size: Dp, modifier: Modifier = Modifier) {
@@ -417,7 +456,7 @@ private const val DOT_ALPHA = 0.14f
 
 /** Soft puzzle-coloured bubbles drifting slowly up behind the tiles; one Canvas, moved only by its draw. */
 @Composable
-private fun DriftingDots(palette: List<Pair<Color, Color>>, modifier: Modifier) {
+internal fun DriftingDots(palette: List<Pair<Color, Color>>, modifier: Modifier) {
     val seconds = rememberIdleSeconds()
     // x, start height, size, rise speed and sway phase of each dot, all 0..1.
     val dots = remember { Random(7).let { r -> Array(DOTS) { FloatArray(5) { r.nextFloat() } } } }

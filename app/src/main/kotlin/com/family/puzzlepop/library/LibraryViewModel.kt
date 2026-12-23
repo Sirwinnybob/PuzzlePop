@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.family.puzzlepop.draw.isDrawing
 import java.io.File
 
 /** An unfinished puzzle together with the photo it is made from. */
@@ -25,7 +26,7 @@ data class ContinueItem(val puzzle: PuzzleEntity, val photo: PhotoEntity)
 data class LibraryUi(
     /** False until the first database read, so the empty state doesn't flash up while loading. */
     val loaded: Boolean = false,
-    /** Favorites first, then newest first. */
+    /** Favorites first, then newest first; the drawings made in kid mode come after all others. */
     val photos: List<PhotoEntity> = emptyList(),
     /** Newest played first. */
     val inProgress: List<ContinueItem> = emptyList(),
@@ -52,7 +53,8 @@ class LibraryViewModel(
         val byId = photoList.associateBy { it.id }
         LibraryUi(
             loaded = true,
-            photos = photoList.sortedByDescending { it.favorite }, // stable: keeps newest-first inside each group
+            // Stable sorts: they keep newest-first inside each group.
+            photos = photoList.sortedByDescending { it.favorite }.sortedBy { isDrawing(it.id) },
             inProgress = puzzleList.mapNotNull { p -> byId[p.photoId]?.let { ContinueItem(p, it) } },
             importing = importing,
             bestByPhoto = bestMap,

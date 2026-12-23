@@ -89,6 +89,7 @@ fun GrownUpSettingsScreen(onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAb
     val bigParty by repo.bigCelebration.collectAsState(initial = true)
     val soundsOn by repo.soundsOn.collectAsState(initial = true)
     val vibrationOn by repo.vibrationOn.collectAsState(initial = true)
+    val drawingOn by repo.drawingOn.collectAsState(initial = true)
     var changingPin by rememberSaveable { mutableStateOf(false) }
     var showGuide by rememberSaveable { mutableStateOf(false) }
     // Hidden: 7 taps on the title reveal the speed test (a hint from the 4th tap on).
@@ -138,6 +139,9 @@ fun GrownUpSettingsScreen(onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAb
                 onToggle = { v -> update { it.copy(helperOn = v) } },
                 onDelay = { v -> update { it.copy(helperAfterSec = v) } },
             )
+            SwitchRow(R.string.settings_drawing, drawingOn, note = stringResource(R.string.settings_drawing_note)) { v ->
+                scope.launch { repo.setDrawingOn(v) }
+            }
             SwitchRow(R.string.settings_always_kid_short, s.alwaysOpenInKidMode) { v -> update { it.copy(alwaysOpenInKidMode = v) } }
         }
     }

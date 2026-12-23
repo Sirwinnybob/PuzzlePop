@@ -15,6 +15,10 @@ object PinSetupRoute
 @Serializable
 object KidHomeRoute
 
+/** Draw mode, part of kid mode: a new drawing, or [drawingId] to carry on with. */
+@Serializable
+data class DrawRoute(val drawingId: String? = null)
+
 /** Grown-up settings (time limits, kid piece range, PIN). Reached from the library behind the gate. */
 @Serializable
 object GrownUpSettingsRoute

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draw mode, new paper: a sheet with a plus. Colours come from res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_sky_light"
+        android:pathData="M4.5,3.6 Q4.5,2 6.1,2 L13.5,2 L18.5,7 L18.5,20.4 Q18.5,22 16.9,22 L6.1,22 Q4.5,22 4.5,20.4 Z" />
+    <group>
+        <clip-path android:pathData="M4.5,3.6 Q4.5,2 6.1,2 L13.5,2 L18.5,7 L18.5,20.4 Q18.5,22 16.9,22 L6.1,22 Q4.5,22 4.5,20.4 Z" />
+        <path
+            android:fillColor="@color/icon_sky_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M3.8,2.1 Q3.8,0.5 5.4,0.5 L12.8,0.5 L17.8,5.5 L17.8,18.9 Q17.8,20.5 16.2,20.5 L5.4,20.5 Q3.8,20.5 3.8,18.9 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_sky_dark"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.5,3.6 Q4.5,2 6.1,2 L13.5,2 L18.5,7 L18.5,20.4 Q18.5,22 16.9,22 L6.1,22 Q4.5,22 4.5,20.4 Z" />
+    <path
+        android:fillColor="@color/icon_sky"
+        android:pathData="M13.5,2 L13.5,5.4 Q13.5,7 15.1,7 L18.5,7 Z" />
+    <group>
+        <clip-path android:pathData="M13.5,2 L13.5,5.4 Q13.5,7 15.1,7 L18.5,7 Z" />
+        <path
+            android:fillColor="@color/icon_sky_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M12.8,0.5 L12.8,3.9 Q12.8,5.5 14.4,5.5 L17.8,5.5 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_sky_dark"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M13.5,2 L13.5,5.4 Q13.5,7 15.1,7 L18.5,7 Z" />
+    <path
+        android:fillColor="@color/icon_leaf"
+        android:pathData="M12.8,17.6 A4.6,4.6 0 1,0 22,17.6 A4.6,4.6 0 1,0 12.8,17.6 Z" />
+    <group>
+        <clip-path android:pathData="M12.8,17.6 A4.6,4.6 0 1,0 22,17.6 A4.6,4.6 0 1,0 12.8,17.6 Z" />
+        <path
+            android:fillColor="@color/icon_leaf_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M12.1,16.1 A4.6,4.6 0 1,0 21.3,16.1 A4.6,4.6 0 1,0 12.1,16.1 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_leaf_dark"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12.8,17.6 A4.6,4.6 0 1,0 22,17.6 A4.6,4.6 0 1,0 12.8,17.6 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M17.4,15.4 L17.4,19.8 M15.2,17.6 L19.6,17.6" />
+</vector>

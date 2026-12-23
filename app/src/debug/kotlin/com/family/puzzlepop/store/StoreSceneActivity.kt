@@ -112,8 +112,8 @@ class StoreSceneActivity : FragmentActivity() {
                 NewPuzzleSheet(photo, container.photoRepository.photoFile(photo), container.photoRepository.thumbFile(photo), vm) {}
             }
             "settings" -> GrownUpSettingsScreen({})
-            "kid_home" -> KidHomeScreen({}, {})
-            "kid_sizes" -> KidHomeScreen({}, {}, startWith = photo.id)
+            "kid_home" -> KidHomeScreen({}, {}, {})
+            "kid_sizes" -> KidHomeScreen({}, {}, {}, startWith = photo.id)
             "kid_break" -> {
                 val now = remember { MutableStateFlow(System.currentTimeMillis()) }
                 BreakScreen(remember { now.value + 11 * 60_000L }, now, {}, {}, {})
