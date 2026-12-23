@@ -111,7 +111,7 @@ class StoreSceneActivity : FragmentActivity() {
                 val vm: NewPuzzleViewModel = viewModel(factory = NewPuzzleViewModel.factory(container))
                 NewPuzzleSheet(photo, container.photoRepository.photoFile(photo), container.photoRepository.thumbFile(photo), vm) {}
             }
-            "settings" -> GrownUpSettingsScreen({})
+            "settings" -> GrownUpSettingsScreen({}, testRow = false)
             "kid_home" -> KidHomeScreen({}, {})
             "kid_sizes" -> KidHomeScreen({}, {}, startWith = photo.id)
             "kid_break" -> {
