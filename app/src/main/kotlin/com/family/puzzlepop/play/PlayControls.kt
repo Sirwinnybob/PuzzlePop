@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.family.puzzlepop.R
+import com.family.puzzlepop.engine.Box as EngineBox
 import com.family.puzzlepop.kid.CountdownBadge
 import com.family.puzzlepop.kid.PlayTimeKeeper.Status
 import com.family.puzzlepop.ui.iconPainter
@@ -118,19 +119,40 @@ private val KID_CARD_W_SIDE = 108.dp
 /** The upright phone's bottom bar of tools; the tray's button beside it is as tall (see [TrayLayout]). */
 internal val TOOLBAR_H = 64.dp
 
-/**
- * Roughly the shape (width / height) of the free table on this screen, for laying out a new puzzle's pieces
- * before the play screen exists. The canvas corrects any difference.
- */
-internal fun playAspect(context: Context, kid: Boolean, tray: Boolean): Float {
+/** Roughly the free table of the play screen (dp), for laying out a new puzzle before that screen exists. */
+class PlayArea internal constructor(internal val width: Float, internal val height: Float, private val card: ((aspect: Float) -> Size)?, private val cardAt: Offset) {
+    /** Width / height. The canvas corrects any difference. */
+    val aspect: Float get() = (width / height).coerceIn(0.3f, 4f)
+
+    /** The part of [table] (which fills this area) that the box picture covers, for a photo of [photoAspect]. */
+    internal fun underCard(table: EngineBox, photoAspect: Float): EngineBox? {
+        val size = card?.invoke(photoAspect) ?: return null
+        val k = table.width / width
+        val l = table.left + cardAt.x * k
+        val t = table.top + cardAt.y * k
+        return EngineBox(l, t, l + size.width * k, t + size.height * k)
+    }
+}
+
+/** The [PlayArea] on this screen now. [tray]: the pieces start in the open tray. [boxScale]: the box picture's size. */
+internal fun playArea(context: Context, kid: Boolean, tray: Boolean, boxScale: Float): PlayArea {
     val m = context.resources.displayMetrics
     val w = (m.widthPixels / m.density).dp
     val h = (m.heightPixels / m.density).dp
-    val s = controlsSpace(controlsPlace(w, h), kid, card = !kid)
-    val strip = if (tray) TRAY_THICKNESS_DP.dp else 0.dp
+    val place = controlsPlace(w, h)
+    val s = controlsSpace(place, kid, card = !kid)
+    val strip = if (tray) TRAY_THICKNESS_DP.dp else if (kid || place == ControlsPlace.TOP_AND_BOTTOM) 0.dp else TRAY_HANDLE_DP.dp
     val freeW = w - s.left - s.right - 32.dp - (if (w > h) strip else 0.dp)
     val freeH = h - s.top - s.bottom - 32.dp - (if (w > h) 0.dp else strip)
-    return (freeW / freeH).coerceIn(0.3f, 4f)
+    // The picture's default corner, seen from the free table's (which has 16 dp of padding).
+    val own = controlsSpace(place, kid, card = false)
+    val cardW = w - own.left - own.right
+    val cardH = h - own.top - own.bottom
+    return PlayArea(
+        freeW.value, freeH.value,
+        if (kid) null else { aspect -> boxCardSize(cardW.value, cardH.value, aspect, 1f, boxScale) },
+        Offset((own.left - s.left).value - 8f, (own.top - s.top).value - 8f),
+    )
 }
 
 /** What the floating buttons show and do. */
@@ -213,16 +235,12 @@ internal fun GrownUpControls(s: ControlsState, place: ControlsPlace, width: Dp, 
         ControlsPlace.TOP -> {
             // A tablet held upright: the label goes under the icon.
             val look = if (width < 840.dp) Look.STACKED else Look.WIDE
-            Row(
-                modifier.fillMaxWidth().padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Box(modifier.fillMaxWidth().padding(8.dp)) {
                 home(look)
-                Spacer(Modifier.weight(1f))
-                if (s.ready) CountPill(s, small = false)
-                Spacer(Modifier.weight(1f))
-                if (s.ready) Tools(s, look, flat = false)
+                if (s.ready) {
+                    Box(Modifier.align(Alignment.Center)) { CountPill(s, small = false) }
+                    Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tools(s, look, flat = false) }
+                }
             }
         }
         ControlsPlace.TOP_AND_BOTTOM -> Box(modifier.fillMaxSize().padding(8.dp)) {

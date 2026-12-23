@@ -11,4 +11,9 @@ class BoxCardGeometryTest {
         assertEquals(200f + 16f, small.width, 0.01f)
         assertEquals(100f + 16f, small.height, 0.01f)
     }
+
+    @Test fun cardGrowsWithScaleUntilItFillsMostOfTheScreen() {
+        assertEquals(2 * 180f + 8f, boxCardSize(2000f, 1000f, 1f, 1f, 2f).width, 0.01f)
+        assertEquals(700f + 8f, boxCardSize(2000f, 1000f, 1f, 1f, 5f).height, 0.01f)
+    }
 }

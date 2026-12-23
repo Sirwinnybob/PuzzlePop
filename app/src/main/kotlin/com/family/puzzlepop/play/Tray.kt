@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -430,7 +432,10 @@ internal fun TrayControls(
                 Row { for (grp in groups) Column { for (g in grp) dot(g) } }
             }
         }
-        Box(Modifier.placeAt(layout.headerRect, density), contentAlignment = Alignment.Center) {
+        // Held to the outer end, so a tray with few colours has no gap above its buttons.
+        Box(
+            Modifier.placeAt(layout.headerRect, density).padding(6.dp, 6.dp).wrapContentSize(unbounded = true, align = if (layout.vertical) Alignment.TopCenter else Alignment.CenterStart),
+        ) {
             if (layout.vertical) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row { main() }

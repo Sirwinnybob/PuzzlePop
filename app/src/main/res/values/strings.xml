@@ -283,4 +283,5 @@
     <string name="play_peek_hold_a11y">Hold to see the whole picture</string>
     <string name="tray_label_filter">Filter</string>
     <string name="tray_label_count">Tray %1$d</string>
+    <string name="cd_box_resize">Resize the box picture</string>
 </resources>

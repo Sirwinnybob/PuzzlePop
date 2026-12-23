@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -72,6 +73,7 @@ class SettingsRepository(context: Context) {
         val doneForToday = booleanPreferencesKey("usage_done_for_today")
         val lastStop = longPreferencesKey("usage_last_stop")
         val trayCollapsed = booleanPreferencesKey("tray_collapsed")
+        val boxScale = floatPreferencesKey("box_scale")
         val fastClock = booleanPreferencesKey("debug_fast_clock")
         val helperOn = booleanPreferencesKey("kid_helper_on")
         val helperAfter = intPreferencesKey("kid_helper_after_sec")
@@ -265,6 +267,12 @@ class SettingsRepository(context: Context) {
     val trayCollapsed: Flow<Boolean> = store.data.map { it[K.trayCollapsed] ?: false }
     suspend fun setTrayCollapsed(v: Boolean) {
         store.edit { it[K.trayCollapsed] = v }
+    }
+
+    /** How big the box picture is, times its usual size; the same for every puzzle. */
+    val boxScale: Flow<Float> = store.data.map { it[K.boxScale] ?: 1f }
+    suspend fun setBoxScale(v: Float) {
+        store.edit { it[K.boxScale] = v }
     }
 
     /** Debug builds only: 1 real second counts as 1 minute of play time. Never read in release. */

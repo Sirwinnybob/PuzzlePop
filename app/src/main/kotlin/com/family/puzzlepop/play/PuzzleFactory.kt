@@ -91,7 +91,7 @@ internal fun tableToFill(base: Box, extra: FloatArray?, areaW: Float, areaH: Flo
 /**
  * Generates [spec]'s pieces, scatters them on the table (or, with [startInTray], puts them all in the tray)
  * and saves the new puzzle. Returns its id. Kid creation passes [kid] and options with no tray and no rotation.
- * [aspect] is the shape of the screen area the table will fill ([playAspect]).
+ * [area] is the screen area the table will fill; no piece starts under the box picture there.
  */
 suspend fun createPuzzle(
     puzzles: PuzzleRepository,
@@ -99,11 +99,13 @@ suspend fun createPuzzle(
     spec: PuzzleSpec,
     options: PlayOptions,
     kid: Boolean = false,
-    aspect: Float,
+    area: PlayArea,
 ): String {
     val state = withContext(Dispatchers.Default) {
         val layout = PuzzleGenerator.generate(spec)
-        PuzzleGame.newGame(layout, tableFor(layout, kid, aspect), spec.seed, options.startInTray, options.rotation).state
+        val table = tableFor(layout, kid, area.aspect)
+        val card = if (options.boxPicture) area.underCard(table, spec.imageWidth.toFloat() / spec.imageHeight) else null
+        PuzzleGame.newGame(layout, table, spec.seed, options.startInTray, options.rotation, avoid = card).state
     }
     return puzzles.create(photoId, spec, state, options)
 }

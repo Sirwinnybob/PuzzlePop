@@ -116,6 +116,7 @@ fun PlayScreen(
     val peeksLeft by vm.peeksLeft.collectAsState()
     val boxShown by vm.boxShown.collectAsState()
     val boxPos by vm.boxPos.collectAsState()
+    val boxScale by vm.boxScale.collectAsState()
     // The finish show plays once: turning the tablet afterwards doesn't start it again (it would be silent).
     var showPlayed by rememberSaveable { mutableStateOf(false) }
     val finishShow = remember(ui.celebrate) {
@@ -206,6 +207,8 @@ fun PlayScreen(
                 pos = boxPos?.let { Offset(it.x, it.y) },
                 movable = opts.boxMovable,
                 onMove = { vm.moveBox(it.x, it.y) },
+                scale = boxScale,
+                onResize = { k, at -> vm.resizeBox(k, at.x, at.y) },
                 onHide = vm::hideBox,
                 space = PaddingValues(own.left, own.top, own.right, own.bottom) + bars.asPaddingValues(),
             )

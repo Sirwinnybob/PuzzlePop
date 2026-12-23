@@ -5,9 +5,11 @@ import com.family.puzzlepop.data.AppDatabase
 import com.family.puzzlepop.data.PhotoRepository
 import com.family.puzzlepop.data.PuzzleRepository
 import com.family.puzzlepop.library.PhotoImporter
-import com.family.puzzlepop.play.playAspect
+import com.family.puzzlepop.play.PlayArea
+import com.family.puzzlepop.play.playArea
 import com.family.puzzlepop.settings.BestsStore
 import com.family.puzzlepop.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -19,6 +21,6 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(appContext)
     val bests = BestsStore(appContext)
 
-    /** The shape of the free table on this screen now, for a new puzzle ([tray]: its pieces start in the tray). */
-    fun playAspect(kid: Boolean, tray: Boolean = false): Float = playAspect(appContext, kid, tray)
+    /** The free table on this screen now, for a new puzzle ([tray]: its pieces start in the tray). */
+    suspend fun playArea(kid: Boolean, tray: Boolean = false): PlayArea = playArea(appContext, kid, tray, settings.boxScale.first())
 }

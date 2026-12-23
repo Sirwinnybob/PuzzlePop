@@ -100,6 +100,16 @@ class PuzzleGameTest {
     }
 
     @Test
+    fun newGameKeepsClearOfAvoid() {
+        val avoid = Box(-1000f, -1000f, -400f, -500f)
+        val game = PuzzleGame.newGame(layout, table, 1L, avoid = avoid)
+        layout.pieces.forEach { piece ->
+            val p = game.state.positions[piece.id]
+            assertFalse(p.x < avoid.right && p.y < avoid.bottom, "piece ${piece.id} lies in the kept-clear corner")
+        }
+    }
+
+    @Test
     fun newGameScattersOffBoard() {
         val game = newGame()
         val board = Box(0f, 0f, layout.spec.imageWidth.toFloat(), layout.spec.imageHeight.toFloat())

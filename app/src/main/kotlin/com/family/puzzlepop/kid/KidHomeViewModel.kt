@@ -14,6 +14,7 @@ import com.family.puzzlepop.data.PuzzleRepository
 import com.family.puzzlepop.engine.GridSizer
 import com.family.puzzlepop.engine.PuzzleSpec
 import com.family.puzzlepop.engine.options.PlayOptions
+import com.family.puzzlepop.play.PlayArea
 import com.family.puzzlepop.play.createPuzzle
 import com.family.puzzlepop.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
@@ -50,8 +51,8 @@ class KidHomeViewModel(
     private val photos: PhotoRepository,
     private val puzzles: PuzzleRepository,
     private val settings: SettingsRepository,
-    /** The free table's shape on this screen. */
-    private val playAspect: () -> Float,
+    /** The free table on this screen. */
+    private val playArea: suspend () -> PlayArea,
 ) : ViewModel() {
 
     private val creating = MutableStateFlow(false)
@@ -102,7 +103,7 @@ class KidHomeViewModel(
                 // Resolved once, with a fresh random (not the puzzle seed); the spec stores the result.
                 val style = settings.kidSettings.first().kidShape.resolve(Random.Default)
                 val spec = PuzzleSpec(photo.width, photo.height, count, style, System.nanoTime())
-                _created.send(createPuzzle(puzzles, photo.id, spec, PlayOptions(helper = true, boxPicture = true), kid = true, aspect = playAspect()))
+                _created.send(createPuzzle(puzzles, photo.id, spec, PlayOptions(helper = true, boxPicture = true), kid = true, area = playArea()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -126,7 +127,7 @@ class KidHomeViewModel(
         private const val TAG = "PuzzlePopKidHome"
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { KidHomeViewModel(container.photoRepository, container.puzzleRepository, container.settings) { container.playAspect(kid = true) } }
+            initializer { KidHomeViewModel(container.photoRepository, container.puzzleRepository, container.settings) { container.playArea(kid = true) } }
         }
     }
 }

@@ -368,17 +368,18 @@ class PuzzleGame(val layout: PuzzleLayout, state: GameState) {
         private val DR = intArrayOf(-1, 1, 0, 0)
         private val DC = intArrayOf(0, 0, -1, 1)
 
-        /** Starts a new game with every piece scattered uniformly on [table] outside the board rectangle. */
+        /** Starts a new game with every piece scattered on [table], outside the board rectangle and clear of [avoid]. */
         fun newGame(
             layout: PuzzleLayout,
             table: Box,
             seed: Long,
             startInTray: Boolean = false,
             rotation: RotationMode = RotationMode.OFF,
+            avoid: Box? = null,
         ): PuzzleGame {
             val rng = SplitMix64(seed)
             val n = layout.pieces.size
-            val positions = scatter(layout, table, rng)
+            val positions = scatter(layout, table, rng, avoid)
             val order = (0 until n).toMutableList()
             for (i in n - 1 downTo 1) { // Fisher-Yates with the engine's own PRNG
                 val j = rng.nextInt(i + 1)
@@ -435,27 +436,35 @@ class PuzzleGame(val layout: PuzzleLayout, state: GameState) {
          * Lays the pieces around the board with no piles: every piece gets a random cell of its own, the cells as
          * big as the table allows, and lies somewhere inside it. On a crowded table neighbours overlap evenly.
          */
-        private fun scatter(layout: PuzzleLayout, table: Box, rng: SplitMix64): List<Pt> {
+        private fun scatter(layout: PuzzleLayout, table: Box, rng: SplitMix64, avoid: Box?): List<Pt> {
             val n = layout.pieces.size
             val pw = layout.pieces.maxOf { it.bounds.width }
             val ph = layout.pieces.maxOf { it.bounds.height }
             val cuts = strips(layout, table)
             require(cuts.any { count(it, pw, ph, 1f) > 0 }) { "table has no room outside the board" }
-            var spacing = 2f
-            while (cuts.maxOf { count(it, pw, ph, spacing) } < n) spacing *= 0.97f
-            val cut = cuts.maxBy { count(it, pw, ph, spacing) }
             // Each cell with the strip it is in, which the piece must not leave (it would cover the board).
-            val spots = ArrayList<Pair<Box, Box>>()
-            for (strip in cut) {
-                val (cols, rows) = cells(strip, pw, ph, spacing)
-                if (cols == 0 || rows == 0) continue
-                val cw = strip.width / cols
-                val ch = strip.height / rows
-                for (r in 0 until rows) for (c in 0 until cols) {
-                    val l = strip.left + c * cw
-                    val t = strip.top + r * ch
-                    spots += Box(l, t, l + cw, t + ch) to strip
+            fun spots(spacing: Float, clearOf: Box?): ArrayList<Pair<Box, Box>> = cuts.map { cut ->
+                val out = ArrayList<Pair<Box, Box>>()
+                for (strip in cut) {
+                    val (cols, rows) = cells(strip, pw, ph, spacing)
+                    if (cols == 0 || rows == 0) continue
+                    val cw = strip.width / cols
+                    val ch = strip.height / rows
+                    for (r in 0 until rows) for (c in 0 until cols) {
+                        val l = strip.left + c * cw
+                        val t = strip.top + r * ch
+                        val hidden = clearOf != null && l < clearOf.right && l + cw > clearOf.left && t < clearOf.bottom && t + ch > clearOf.top
+                        if (!hidden) out += Box(l, t, l + cw, t + ch) to strip
+                    }
                 }
+                out
+            }.maxBy { it.size }
+            var spacing = 2f
+            var spots = spots(spacing, avoid)
+            while (spots.size < n) {
+                spacing *= 0.97f
+                // Something so big to keep clear of that the pieces would pile up elsewhere: ignore it.
+                spots = spots(spacing, avoid.takeIf { spacing > 0.4f })
             }
             for (i in spots.size - 1 downTo 1) {
                 val j = rng.nextInt(i + 1)

@@ -286,4 +286,5 @@
     <string name="play_peek_hold_a11y">누르고 있으면 전체 그림이 보여요</string>
     <string name="tray_label_filter">필터</string>
     <string name="tray_label_count">상자 %1$d</string>
+    <string name="cd_box_resize">상자 그림 크기 바꾸기</string>
 </resources>

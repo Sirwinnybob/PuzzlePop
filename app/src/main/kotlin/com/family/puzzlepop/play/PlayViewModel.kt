@@ -99,8 +99,8 @@ class PlayViewModel(
      * [attachEphemeral]; with no stored save, every save path ([saveNow] and friends) returns at once.
      */
     private val ephemeral: Boolean = false,
-    /** The free table's shape on this screen, given whether the tray is open. */
-    private val playAspect: (Boolean) -> Float,
+    /** The free table on this screen, given whether the tray is open. */
+    private val playArea: suspend (Boolean) -> PlayArea,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(PlayUi())
@@ -310,6 +310,10 @@ class PlayViewModel(
     private val sounds = SoundFx(appContext)
     private var bigParty = true
 
+    /** The box picture's size, times its usual one: kept in the settings, so the next puzzle has it too. */
+    private val _boxScale = MutableStateFlow(1f)
+    val boxScale: StateFlow<Float> = _boxScale.asStateFlow()
+
     /** Whether a piece that locks or joins buzzes; the canvas does the buzzing. */
     var vibration = true
         private set
@@ -336,10 +340,12 @@ class PlayViewModel(
     private var isResumed = false
     private var resumedAt = -1L
 
+    // The settings may arrive during this block already: whatever they set must be declared above it.
     init {
         if (!ephemeral) {
             viewModelScope.launch { load() }
             viewModelScope.launch { settings.bigCelebration.collect { bigParty = it } }
+            viewModelScope.launch { settings.boxScale.collect { _boxScale.value = it } }
             viewModelScope.launch { settings.soundsOn.collect { sounds.enabled = it } }
             viewModelScope.launch { settings.vibrationOn.collect { vibration = it } }
         }
@@ -442,7 +448,7 @@ class PlayViewModel(
         var emptiedTray = false
         if (kid && game.trayPieces.isNotEmpty()) {
             val before = game.trayPieces.size
-            val scattered = PuzzleGame.newGame(layout, tableFor(layout, kid, playAspect(false)), save.spec.seed)
+            val scattered = PuzzleGame.newGame(layout, tableFor(layout, kid, playArea(false).aspect), save.spec.seed)
             for (id in game.trayPieces.toList()) game.takeFromTray(id, scattered.x(id), scattered.y(id))
             emptiedTray = game.trayPieces.size < before // only a real move needs a save
         }
@@ -727,6 +733,13 @@ class PlayViewModel(
     private val _boxShown = MutableStateFlow(false)
     val boxShown: StateFlow<Boolean> = _boxShown.asStateFlow()
 
+    /** Resized from one corner, which can move the top-left ([x], [y], as in [moveBox]) too. */
+    fun resizeBox(scale: Float, x: Float, y: Float) {
+        _boxScale.value = scale
+        viewModelScope.launch { settings.setBoxScale(scale) }
+        moveBox(x, y)
+    }
+
     fun moveBox(x: Float, y: Float) {
         _boxPos.value = Pt(x, y)
         markChanged()
@@ -813,9 +826,9 @@ class PlayViewModel(
                     val k = settings.kidSettings.first()
                     val count = s.spec.targetCount.coerceIn(k.minPieces, max(k.minPieces, k.maxPieces))
                     val spec = PuzzleSpec(s.spec.imageWidth, s.spec.imageHeight, count, k.kidShape.resolve(Random.Default), seed)
-                    createPuzzle(puzzles, s.photoId, spec, PlayOptions(helper = true, boxPicture = true), kid = true, aspect = playAspect(false))
+                    createPuzzle(puzzles, s.photoId, spec, PlayOptions(helper = true, boxPicture = true), kid = true, area = playArea(false))
                 } else {
-                    createPuzzle(puzzles, s.photoId, s.spec.copy(seed = seed), s.options, aspect = playAspect(s.options.startInTray))
+                    createPuzzle(puzzles, s.photoId, s.spec.copy(seed = seed), s.options, area = playArea(s.options.startInTray))
                 }
                 _newPuzzle.send(id)
             } catch (e: CancellationException) {
@@ -909,7 +922,7 @@ class PlayViewModel(
                     PlayViewModel(
                         "speedtest", container.photoRepository, container.puzzleRepository, container.settings, container.bests,
                         context.applicationContext, kid = false, ephemeral = true,
-                        playAspect = { container.playAspect(kid = false, tray = it) },
+                        playArea = { container.playArea(kid = false, tray = it) },
                     )
                 }
             }
@@ -920,7 +933,7 @@ class PlayViewModel(
                     PlayViewModel(
                         puzzleId, container.photoRepository, container.puzzleRepository, container.settings, container.bests,
                         context.applicationContext, kid,
-                        playAspect = { container.playAspect(kid, tray = it) },
+                        playArea = { container.playArea(kid, tray = it) },
                     )
                 }
             }
