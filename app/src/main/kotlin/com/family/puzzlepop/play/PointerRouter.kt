@@ -79,6 +79,8 @@ class PointerRouter(
     /** Passed [touchSlop] at some point (so it can't be a tap). */
     private var moved = BooleanArray(INITIAL)
     private var kidPtr = BooleanArray(INITIAL)
+    /** Got its route from [reroute]: a piece taken out of the tray has no place on the table to go back to. */
+    private var rerouted = BooleanArray(INITIAL)
     private var count = 0
     /** Group being twisted, or -1. */
     private var twistGroup = -1
@@ -137,6 +139,7 @@ class PointerRouter(
         this.stylus[count] = stylus
         moved[count] = false
         kidPtr[count] = kid
+        rerouted[count] = false
         count++
         if (route === Route.Camera) cameraPointerCount++
         return route
@@ -241,6 +244,7 @@ class PointerRouter(
             stylus[k] = stylus[k + 1]
             moved[k] = moved[k + 1]
             kidPtr[k] = kidPtr[k + 1]
+            rerouted[k] = rerouted[k + 1]
         }
         count--
         routes[count] = null
@@ -259,12 +263,17 @@ class PointerRouter(
         if (i < 0) return
         setRoute(i, route)
         fresh[i] = false
+        rerouted[i] = true
     }
 
-    /** True while [pointerId] is a piece drag that could still turn into part of a pinch. */
-    fun isTentativeDrag(pointerId: Long, nowMs: Long): Boolean {
+    /**
+     * True while [pointerId] drags a piece it picked up from the table less than [TAKE_BACK_MS] ago, kid mode
+     * too. If Android now says the touch was a palm, the piece goes back; after that it stays where it was
+     * carried, so a real drag that ends this way isn't lost.
+     */
+    fun isNewDrag(pointerId: Long, nowMs: Long): Boolean {
         val i = indexOf(pointerId)
-        return i >= 0 && routes[i] is Route.DragPiece && isFresh(i, nowMs)
+        return i >= 0 && routes[i] is Route.DragPiece && !rerouted[i] && nowMs - downAt[i] < TAKE_BACK_MS
     }
 
     /** The route of an active pointer, or null. */
@@ -328,6 +337,7 @@ class PointerRouter(
         stylus = stylus.copyOf(n)
         moved = moved.copyOf(n)
         kidPtr = kidPtr.copyOf(n)
+        rerouted = rerouted.copyOf(n)
     }
 
     private fun indexOf(pointerId: Long): Int {
@@ -344,6 +354,8 @@ class PointerRouter(
         const val PINCH_GRACE_MS = 150L
         /** A piece touch that lifts within this long, without passing slop, is a tap (turns the piece). */
         const val TAP_MAX_MS = 200L
+        /** A piece touch that Android takes back (a palm) within this long puts the piece back ([isNewDrag]). */
+        const val TAKE_BACK_MS = 500L
         private const val INITIAL = 10
     }
 }

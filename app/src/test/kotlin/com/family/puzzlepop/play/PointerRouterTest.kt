@@ -3,6 +3,8 @@ package com.family.puzzlepop.play
 import androidx.compose.ui.geometry.Offset
 import com.family.puzzlepop.engine.options.RotationMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PointerRouterTest {
@@ -322,6 +324,36 @@ class PointerRouterTest {
         rotRouter.clear()
         rotRouter.down(1, Offset(8f, 0f), nowMs = 2000)
         assertEquals(PointerRouter.Route.DragPiece(3), rotRouter.down(2, Offset(12f, 0f), nowMs = 2400))
+    }
+
+    // A touch Android takes back (a palm): the canvas puts the piece back while isNewDrag says so.
+    @Test
+    fun palmTakenBackSoonPutsThePieceBackInBothModes() {
+        for (kid in listOf(false, true)) {
+            router.clear()
+            router.down(5, onPiece3, nowMs = 1000, kid = kid)
+            router.down(9, onPiece7, nowMs = 1400, kid = kid)
+            router.move(9, onPiece7 + Offset(3 * SLOP, 0f), nowMs = 1450) // carried, so no longer tentative
+            assertTrue(router.isNewDrag(9, nowMs = 1500))
+            assertFalse(router.isNewDrag(5, nowMs = 1500)) // the other finger's older drag stays where it is
+            assertFalse(router.isNewDrag(9, nowMs = 1400 + PointerRouter.TAKE_BACK_MS))
+            router.up(5)
+            assertTrue(router.isNewDrag(9, nowMs = 1500))
+        }
+    }
+
+    @Test
+    fun onlyADragFromTheTableCanGoBack() {
+        router.down(1, onTable, nowMs = 0)
+        assertFalse(router.isNewDrag(1, nowMs = 10))
+        assertFalse(router.isNewDrag(2, nowMs = 10))
+        router.clear()
+        router.down(1, onTable, nowMs = 0)
+        router.reroute(1, PointerRouter.Route.DragPiece(3)) // taken out of the tray
+        assertFalse(router.isNewDrag(1, nowMs = 10))
+        router.up(1)
+        router.down(1, onPiece3, nowMs = 20)
+        assertTrue(router.isNewDrag(1, nowMs = 30))
     }
 
     private companion object {

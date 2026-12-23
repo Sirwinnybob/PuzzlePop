@@ -954,7 +954,7 @@ internal fun PuzzleCanvas(
                 }
 
                 /**
-                 * A tentative drag became part of a pinch (or gave way to a stylus): put the group back where it
+                 * A drag became part of a pinch, gave way to a stylus or turned out to be a palm: put the group back where it
                  * was and let its lift settle. Not a move: no drop, no sound, no autosave.
                  */
                 fun cancelDrag(pointerId: Long) {
@@ -1087,11 +1087,12 @@ internal fun PuzzleCanvas(
                     ) {
                         Log.d("PuzzlePopTouch", "down touchMajor=${me.getTouchMajor(me.actionIndex) / density}dp palm=$palmDown")
                     }
-                    // Android's own palm rejection cancels a pointer (ACTION_CANCEL, or POINTER_UP with FLAG_CANCELED).
-                    val cancelAll = me != null && me.actionMasked == MotionEvent.ACTION_CANCEL
-                    val cancelId = if (me != null && me.actionMasked == MotionEvent.ACTION_POINTER_UP &&
-                        (me.flags and MotionEvent.FLAG_CANCELED) != 0
-                    ) me.getPointerId(me.actionIndex).toLong() else -1L
+                    // Android's own palm rejection takes back one pointer (POINTER_UP with FLAG_CANCELED) or all of
+                    // them (ACTION_CANCEL, which Compose passes on as an event without a MotionEvent). Each pointer
+                    // lifts in an event of its own, so this is about every pointer that lifts in this event. (Don't
+                    // look for it by getPointerId: Compose numbers pointers its own way.)
+                    val takenBack = me == null || me.actionMasked == MotionEvent.ACTION_CANCEL ||
+                        (me.actionMasked == MotionEvent.ACTION_POINTER_UP && (me.flags and MotionEvent.FLAG_CANCELED) != 0)
 
                     // 1. New pointers: route each one exactly once.
                     for (i in changes.indices) {
@@ -1321,8 +1322,8 @@ internal fun PuzzleCanvas(
                         val ch = changes[i]
                         if (ch.pressed) continue
                         val id = ch.id.value
-                        val cancelled = (cancelAll || id == cancelId) && router.isTentativeDrag(id, ch.uptimeMillis)
-                        val tap = !cancelled && !cancelAll && router.tapPiece(id, ch.position, ch.uptimeMillis) >= 0
+                        val cancelled = takenBack && router.isNewDrag(id, ch.uptimeMillis)
+                        val tap = !takenBack && router.tapPiece(id, ch.position, ch.uptimeMillis) >= 0
                         val route = router.up(id) ?: continue
                         if (route is PointerRouter.Route.Twist) {
                             endTwist()
@@ -1338,7 +1339,7 @@ internal fun PuzzleCanvas(
                             if (k >= 0) pendingTray.removeAt(k)
                         } else if (tapCandidate && router.size == 0) {
                             tapCandidate = false
-                            val isQuick = ch.uptimeMillis - tapDownTime < doubleTapMs
+                            val isQuick = !takenBack && ch.uptimeMillis - tapDownTime < doubleTapMs
                             if (isQuick && tapDownTime - lastTapUpTime < doubleTapMs &&
                                 (ch.position - lastTapPos).getDistance() < doubleTapRadius
                             ) {
