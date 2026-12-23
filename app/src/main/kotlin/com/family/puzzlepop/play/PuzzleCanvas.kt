@@ -1322,7 +1322,8 @@ internal fun PuzzleCanvas(
                         val ch = changes[i]
                         if (ch.pressed) continue
                         val id = ch.id.value
-                        val cancelled = takenBack && router.isNewDrag(id, ch.uptimeMillis)
+                        // When all touches are cancelled at once, the change still carries the time of the last move.
+                        val cancelled = takenBack && router.isNewDrag(id, SystemClock.uptimeMillis())
                         val tap = !takenBack && router.tapPiece(id, ch.position, ch.uptimeMillis) >= 0
                         val route = router.up(id) ?: continue
                         if (route is PointerRouter.Route.Twist) {
