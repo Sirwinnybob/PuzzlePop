@@ -74,6 +74,8 @@ import com.family.puzzlepop.ui.iconPainter
 import androidx.compose.runtime.CompositionLocalProvider
 import com.family.puzzlepop.ui.IconStyle
 import com.family.puzzlepop.ui.LocalIconStyle
+import com.family.puzzlepop.ui.Mascot
+import com.family.puzzlepop.ui.MascotIdle
 
 /**
  * The grown-up settings (reached from the library behind the gate). Every change is saved at once,
@@ -522,9 +524,10 @@ private fun IconStyleRow(onChange: (grownUp: Boolean) -> Unit) {
                 Choice(selected = style == current, onClick = { onChange(style == IconStyle.GROWN_UP) }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         CompositionLocalProvider(LocalIconStyle provides style) {
-                            for (icon in listOf(R.drawable.ic_home, R.drawable.ic_hint, R.drawable.ic_puzzle_piece)) {
+                            for (icon in listOf(R.drawable.ic_home, R.drawable.ic_hint)) {
                                 Icon(iconPainter(icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
                             }
+                            Mascot(Modifier.size(22.dp), idle = MascotIdle.CALM)
                         }
                         Text(stringResource(name), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
                     }

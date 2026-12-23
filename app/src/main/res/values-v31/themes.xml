@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ system splash screen: same colour as the app background. -->
+    <!-- Android 12+ system splash screen: the app background colour, with the launcher icon in the middle.
+         The mascot piece pops out of its slot. The duration is the end of the last animator in splash_mascot.xml. -->
     <style name="Theme.PuzzlePop.Platform" parent="Theme.PuzzlePop.Base">
         <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mascot</item>
+        <item name="android:windowSplashScreenAnimationDuration">830</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
     </style>
 </resources>

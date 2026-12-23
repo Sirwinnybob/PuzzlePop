@@ -121,7 +121,7 @@ import com.family.puzzlepop.newpuzzle.NewPuzzleViewModel
 import java.io.File
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.family.puzzlepop.ui.TappableMascot
+import com.family.puzzlepop.ui.Mascot
 import com.family.puzzlepop.ui.idleBob
 import com.family.puzzlepop.ui.popOnChange
 import com.family.puzzlepop.ui.squish
@@ -443,8 +443,8 @@ private fun LibraryGrid(
 @Composable
 private fun AppTitle(modifier: Modifier, small: Boolean) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (small) 8.dp else 12.dp)) {
-        // Still until tapped: an open library should not keep drawing frames.
-        TappableMascot(R.drawable.ic_puzzle_piece, Modifier.size(if (small) 32.dp else 40.dp), sway = false)
+        // Not floating: between two moves an open library should not keep drawing frames.
+        Mascot(Modifier.size(if (small) 32.dp else 40.dp), tappable = true, greets = true)
         Text(
             stringResource(R.string.app_name),
             style = if (small) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,

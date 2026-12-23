@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -192,10 +193,7 @@ internal fun SectionCard(
 /** A coloured icon on a white disc, so it reads on both a lit tile and a soft one. */
 @Composable
 internal fun IconBadge(@DrawableRes icon: Int, size: Dp, iconSize: Dp, faded: Boolean = false) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.92f)),
-        contentAlignment = Alignment.Center,
-    ) {
+    BadgeDisc(size) {
         Icon(
             iconPainter(icon),
             contentDescription = null,
@@ -203,4 +201,14 @@ internal fun IconBadge(@DrawableRes icon: Int, size: Dp, iconSize: Dp, faded: Bo
             modifier = Modifier.size(iconSize).graphicsLayer { alpha = if (faded) 0.45f else 1f },
         )
     }
+}
+
+/** The white disc of an [IconBadge], for a picture that is not an icon. The picture may stick out of it. */
+@Composable
+internal fun BadgeDisc(size: Dp, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        Modifier.size(size).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50)),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
 }
