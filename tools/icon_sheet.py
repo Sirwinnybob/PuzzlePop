@@ -4,6 +4,7 @@
 Converts the Android vector drawables to SVG (resolving @color/... from
 res/values/icon_colors.xml, and res/values-night/icon_colors.xml for the dark
 tiles), rasterises them with ImageMagick and lays them out in a grid.
+A second argument picks another set by its prefix: "icg_" for the grown-up icons.
 Run through tools/icon_sheet.sh (python3 -I).
 """
 import os
@@ -108,11 +109,12 @@ def magick(*args):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "icon-sheet.png"
+    prefix = sys.argv[2] if len(sys.argv) > 2 else "ic_"
     day = load_colors(os.path.join(RES, "values/icon_colors.xml"))
     night = dict(day)
     night.update(load_colors(os.path.join(RES, "values-night/icon_colors.xml")))
     drawables = sorted(
-        n for n in os.listdir(os.path.join(RES, "drawable")) if n.startswith("ic_") and n.endswith(".xml") and not n.startswith("ic_launcher")
+        n for n in os.listdir(os.path.join(RES, "drawable")) if n.startswith(prefix) and n.endswith(".xml") and not n.startswith("ic_launcher")
     )
     tmp = tempfile.mkdtemp(prefix="icon_sheet_")
     tile = 48 * SCALE

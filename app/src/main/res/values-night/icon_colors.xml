@@ -12,4 +12,8 @@
     <color name="icon_teal_dark">#2BAFA3</color>
     <color name="icon_pink_dark">#E8528F</color>
     <color name="icon_indigo_dark">#6674E0</color>
+
+    <!-- Grown-up set: only the greys need lifting; the hues read on both. -->
+    <color name="icon_g_slate">#A3ACC4</color>
+    <color name="icon_g_slate_deep">#737C96</color>
 </resources>

@@ -38,4 +38,32 @@
     <color name="icon_ink">#4A3366</color>
     <color name="icon_blush">#FF8FA3</color>
     <color name="icon_white">#FFFFFF</color>
+
+    <!--
+      The grown-up icon set (icg_*.xml): calmer hues, no outlines and no faces. "deep" is the slim edge under
+      each shape, "light" a pale companion.
+    -->
+    <color name="icon_g_plum">#7E62C9</color>
+    <color name="icon_g_plum_deep">#573F9B</color>
+    <color name="icon_g_plum_light">#C9BCEB</color>
+    <color name="icon_g_teal">#2F9E92</color>
+    <color name="icon_g_teal_deep">#1D6F67</color>
+    <color name="icon_g_coral">#E2705A</color>
+    <color name="icon_g_coral_deep">#AE4937</color>
+    <color name="icon_g_amber">#E8AE45</color>
+    <color name="icon_g_amber_deep">#B57C1E</color>
+    <color name="icon_g_amber_light">#F8E3B4</color>
+    <color name="icon_g_sky">#4C95C9</color>
+    <color name="icon_g_sky_deep">#2F6A96</color>
+    <color name="icon_g_sky_light">#CFE4F1</color>
+    <color name="icon_g_leaf">#62A86B</color>
+    <color name="icon_g_leaf_deep">#3F7A48</color>
+    <color name="icon_g_rose">#D0658F</color>
+    <color name="icon_g_rose_deep">#99426A</color>
+    <color name="icon_g_indigo">#5F72C9</color>
+    <color name="icon_g_indigo_deep">#40509B</color>
+    <color name="icon_g_slate">#67708A</color>
+    <color name="icon_g_slate_deep">#454C63</color>
+    <color name="icon_g_slate_light">#C5CAD8</color>
+    <color name="icon_g_ink">#343A4E</color>
 </resources>

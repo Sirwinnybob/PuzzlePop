@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_turn: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="@color/icon_g_coral"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.6,13.6 A7,7 0 0,1 18.4,12" />
+    <path
+        android:fillColor="@color/icon_g_coral"
+        android:strokeColor="@color/icon_g_coral"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M14.6,12.4 H22 L18.3,17.6 Z" />
+</vector>

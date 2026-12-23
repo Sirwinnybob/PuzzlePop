@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_pieces: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_coral_deep"
+        android:pathData="M4.3,2.6 L10,2.6 L10,5.45 A1.91,1.91 0 1,1 10,8.05 L10,10.9 L7.15,10.9 A1.91,1.91 0 1,0 4.55,10.9 L1.7,10.9 L1.7,5.2 A2.6,2.6 0 0,1 4.3,2.6 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber_deep"
+        android:pathData="M10,2.6 L15.7,2.6 A2.6,2.6 0 0,1 18.3,5.2 L18.3,10.9 L15.45,10.9 A1.91,1.91 0 1,1 12.85,10.9 L10,10.9 L10,8.05 A1.91,1.91 0 1,0 10,5.45 L10,2.6 Z" />
+    <path
+        android:fillColor="@color/icon_g_teal_deep"
+        android:pathData="M1.7,10.9 L4.55,10.9 A1.91,1.91 0 1,1 7.15,10.9 L10,10.9 L10,13.75 A1.91,1.91 0 1,0 10,16.35 L10,19.2 L4.3,19.2 A2.6,2.6 0 0,1 1.7,16.6 L1.7,10.9 Z" />
+    <path
+        android:fillColor="@color/icon_g_coral"
+        android:pathData="M4.3,1.7 L10,1.7 L10,4.55 A1.91,1.91 0 1,1 10,7.15 L10,10 L7.15,10 A1.91,1.91 0 1,0 4.55,10 L1.7,10 L1.7,4.3 A2.6,2.6 0 0,1 4.3,1.7 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber"
+        android:pathData="M10,1.7 L15.7,1.7 A2.6,2.6 0 0,1 18.3,4.3 L18.3,10 L15.45,10 A1.91,1.91 0 1,1 12.85,10 L10,10 L10,7.15 A1.91,1.91 0 1,0 10,4.55 L10,1.7 Z" />
+    <path
+        android:fillColor="@color/icon_g_teal"
+        android:pathData="M1.7,10 L4.55,10 A1.91,1.91 0 1,1 7.15,10 L10,10 L10,12.85 A1.91,1.91 0 1,0 10,15.45 L10,18.3 L4.3,18.3 A2.6,2.6 0 0,1 1.7,15.7 L1.7,10 Z" />
+    <path
+        android:fillColor="@color/icon_g_plum_deep"
+        android:pathData="M13.6,14.1 L16.45,14.1 A1.91,1.91 0 1,0 19.05,14.1 L21.9,14.1 L21.9,19.8 A2.6,2.6 0 0,1 19.3,22.4 L13.6,22.4 L13.6,19.55 A1.91,1.91 0 1,1 13.6,16.95 L13.6,14.1 Z" />
+    <path
+        android:fillColor="@color/icon_g_plum"
+        android:pathData="M13.6,13.2 L16.45,13.2 A1.91,1.91 0 1,0 19.05,13.2 L21.9,13.2 L21.9,18.9 A2.6,2.6 0 0,1 19.3,21.5 L13.6,21.5 L13.6,18.65 A1.91,1.91 0 1,1 13.6,16.05 L13.6,13.2 Z" />
+</vector>

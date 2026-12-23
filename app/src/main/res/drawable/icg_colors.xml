@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_colors: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_amber_deep"
+        android:pathData="M12,3.5 C6.2,3.5 2,7.7 2,12.9 C2,18.3 6.4,22.3 11.4,22.3 C13.6,22.3 14.7,20.9 14.3,19.2 C13.9,17.5 14.9,16.4 16.6,16.4 L18.6,16.4 C20.8,16.4 22,14.7 22,12.5 C22,7.3 17.4,3.5 12,3.5 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber_light"
+        android:pathData="M12,2.6 C6.2,2.6 2,6.8 2,12 C2,17.4 6.4,21.4 11.4,21.4 C13.6,21.4 14.7,20 14.3,18.3 C13.9,16.6 14.9,15.5 16.6,15.5 L18.6,15.5 C20.8,15.5 22,13.8 22,11.6 C22,6.4 17.4,2.6 12,2.6 Z" />
+    <path
+        android:fillColor="@color/icon_g_coral"
+        android:pathData="M4.5,12.4 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber"
+        android:pathData="M7,7.3 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 Z" />
+    <path
+        android:fillColor="@color/icon_g_leaf"
+        android:pathData="M12.5,6.9 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 Z" />
+    <path
+        android:fillColor="@color/icon_g_sky"
+        android:pathData="M16.1,11 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 Z" />
+    <path
+        android:fillColor="@color/icon_g_plum"
+        android:pathData="M7.9,17 a1.9,1.9 0 1,0 3.8,0 a1.9,1.9 0 1,0 -3.8,0 Z" />
+</vector>

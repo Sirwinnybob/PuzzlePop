@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_style_ribbon: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_teal_deep"
+        android:pathData="M6,7 H10.8 A1.9,1.9 0 1,1 13.2,7 H18 V11.8 A1.9,1.9 0 1,1 18,14.2 V19 H13.2 A1.9,1.9 0 1,0 10.8,19 H6 V14.2 A1.9,1.9 0 1,0 6,11.8 Z" />
+    <path
+        android:fillColor="@color/icon_g_teal"
+        android:pathData="M6,6 H10.8 A1.9,1.9 0 1,1 13.2,6 H18 V10.8 A1.9,1.9 0 1,1 18,13.2 V18 H13.2 A1.9,1.9 0 1,0 10.8,18 H6 V13.2 A1.9,1.9 0 1,0 6,10.8 Z" />
+</vector>

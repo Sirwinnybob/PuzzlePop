@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_gallery: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_plum"
+        android:pathData="M8.6,2.8 H19.8 A2.2,2.2 0 0,1 22,5 V12.8 A2.2,2.2 0 0,1 19.8,15 H8.6 A2.2,2.2 0 0,1 6.4,12.8 V5 A2.2,2.2 0 0,1 8.6,2.8 Z" />
+    <path
+        android:fillColor="@color/icon_g_sky_deep"
+        android:pathData="M4.4,7.9 H16 A2.4,2.4 0 0,1 18.4,10.3 V18.3 A2.4,2.4 0 0,1 16,20.7 H4.4 A2.4,2.4 0 0,1 2,18.3 V10.3 A2.4,2.4 0 0,1 4.4,7.9 Z" />
+    <path
+        android:fillColor="@color/icon_g_sky"
+        android:pathData="M4.4,6.8 H16 A2.4,2.4 0 0,1 18.4,9.2 V17.2 A2.4,2.4 0 0,1 16,19.6 H4.4 A2.4,2.4 0 0,1 2,17.2 V9.2 A2.4,2.4 0 0,1 4.4,6.8 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber_light"
+        android:pathData="M5.26,10.9 a1.66,1.66 0 1,0 3.33,0 a1.66,1.66 0 1,0 -3.33,0 Z" />
+    <group>
+        <clip-path android:pathData="M4.4,6.8 H16 A2.4,2.4 0 0,1 18.4,9.2 V17.2 A2.4,2.4 0 0,1 16,19.6 H4.4 A2.4,2.4 0 0,1 2,17.2 V9.2 A2.4,2.4 0 0,1 4.4,6.8 Z" />
+        <path
+            android:fillColor="@color/icon_white"
+            android:fillAlpha="0.92"
+            android:pathData="M2,17.55 L6.43,13.84 L9.38,16.4 L13.15,12.56 L18.4,17.04 V19.6 H2 Z" />
+    </group>
+</vector>

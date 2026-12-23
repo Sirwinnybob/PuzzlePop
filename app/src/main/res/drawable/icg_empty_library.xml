@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_empty_library: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_plum_deep"
+        android:pathData="M4.4,4.1 H17.2 A2.4,2.4 0 0,1 19.6,6.5 V16.1 A2.4,2.4 0 0,1 17.2,18.5 H4.4 A2.4,2.4 0 0,1 2,16.1 V6.5 A2.4,2.4 0 0,1 4.4,4.1 Z" />
+    <path
+        android:fillColor="@color/icon_g_plum"
+        android:pathData="M4.4,3 H17.2 A2.4,2.4 0 0,1 19.6,5.4 V15 A2.4,2.4 0 0,1 17.2,17.4 H4.4 A2.4,2.4 0 0,1 2,15 V5.4 A2.4,2.4 0 0,1 4.4,3 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber_light"
+        android:pathData="M5.41,7.61 a1.87,1.87 0 1,0 3.74,0 a1.87,1.87 0 1,0 -3.74,0 Z" />
+    <group>
+        <clip-path android:pathData="M4.4,3 H17.2 A2.4,2.4 0 0,1 19.6,5.4 V15 A2.4,2.4 0 0,1 17.2,17.4 H4.4 A2.4,2.4 0 0,1 2,15 V5.4 A2.4,2.4 0 0,1 4.4,3 Z" />
+        <path
+            android:fillColor="@color/icon_white"
+            android:fillAlpha="0.92"
+            android:pathData="M2,15.1 L6.75,10.92 L9.92,13.8 L13.97,9.48 L19.6,14.52 V17.4 H2 Z" />
+    </group>
+    <path
+        android:fillColor="@color/icon_g_coral_deep"
+        android:pathData="M13.6,18 a4.4,4.4 0 1,0 8.8,0 a4.4,4.4 0 1,0 -8.8,0 Z" />
+    <path
+        android:fillColor="@color/icon_g_coral"
+        android:pathData="M13.6,17.2 a4.4,4.4 0 1,0 8.8,0 a4.4,4.4 0 1,0 -8.8,0 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M16.02,17.2 H19.98 M18,15.22 V19.18" />
+</vector>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_style_wavy_ribbon: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_amber_deep"
+        android:pathData="M5.5,7.5 Q7,5.5 8.5,7.5 Q9.5,8.7 10.8,7.5 A1.9,1.9 0 1,1 13.2,7.5 Q14.5,8.7 15.8,7.5 Q17.3,5.8 18.5,7.5 Q20,9.5 18.5,11.8 A1.9,1.9 0 1,1 18.5,14.2 Q17,16.8 18.5,18.5 Q17,20.2 15.5,18.8 Q13.5,17.4 11.5,18.8 Q9.5,20.2 8,18.8 Q6.8,17.7 5.5,18.5 Q4,16.5 5.5,14.2 A1.9,1.9 0 1,0 5.5,11.8 Q7,9.7 5.5,7.5 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber"
+        android:pathData="M5.5,6.5 Q7,4.5 8.5,6.5 Q9.5,7.7 10.8,6.5 A1.9,1.9 0 1,1 13.2,6.5 Q14.5,7.7 15.8,6.5 Q17.3,4.8 18.5,6.5 Q20,8.5 18.5,10.8 A1.9,1.9 0 1,1 18.5,13.2 Q17,15.8 18.5,17.5 Q17,19.2 15.5,17.8 Q13.5,16.4 11.5,17.8 Q9.5,19.2 8,17.8 Q6.8,16.7 5.5,17.5 Q4,15.5 5.5,13.2 A1.9,1.9 0 1,0 5.5,10.8 Q7,8.7 5.5,6.5 Z" />
+</vector>

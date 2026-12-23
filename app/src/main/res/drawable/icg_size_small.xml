@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_size_small: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_coral"
+        android:pathData="M5,2 L12,2 L12,5.44 A2.3,2.3 0 1,1 12,8.56 L12,12 L8.56,12 A2.3,2.3 0 1,0 5.44,12 L2,12 L2,5 A3,3 0 0,1 5,2 Z" />
+    <path
+        android:fillColor="@color/icon_g_amber"
+        android:pathData="M12,2 L19,2 A3,3 0 0,1 22,5 L22,12 L18.56,12 A2.3,2.3 0 1,1 15.44,12 L12,12 L12,8.56 A2.3,2.3 0 1,0 12,5.44 L12,2 Z" />
+    <path
+        android:fillColor="@color/icon_g_sky"
+        android:pathData="M2,12 L5.44,12 A2.3,2.3 0 1,1 8.56,12 L12,12 L12,15.44 A2.3,2.3 0 1,0 12,18.56 L12,22 L5,22 A3,3 0 0,1 2,19 L2,12 Z" />
+    <path
+        android:fillColor="@color/icon_g_teal"
+        android:pathData="M12,12 L15.44,12 A2.3,2.3 0 1,0 18.56,12 L22,12 L22,19 A3,3 0 0,1 19,22 L12,22 L12,18.56 A2.3,2.3 0 1,1 12,15.44 L12,12 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5,2 L12,2 L12,5.44 A2.3,2.3 0 1,1 12,8.56 L12,12 L8.56,12 A2.3,2.3 0 1,0 5.44,12 L2,12 L2,5 A3,3 0 0,1 5,2 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2 L19,2 A3,3 0 0,1 22,5 L22,12 L18.56,12 A2.3,2.3 0 1,1 15.44,12 L12,12 L12,8.56 A2.3,2.3 0 1,0 12,5.44 L12,2 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M2,12 L5.44,12 A2.3,2.3 0 1,1 8.56,12 L12,12 L12,15.44 A2.3,2.3 0 1,0 12,18.56 L12,22 L5,22 A3,3 0 0,1 2,19 L2,12 Z" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,12 L15.44,12 A2.3,2.3 0 1,0 18.56,12 L22,12 L22,19 A3,3 0 0,1 19,22 L12,22 L12,18.56 A2.3,2.3 0 1,1 12,15.44 L12,12 Z" />
+</vector>

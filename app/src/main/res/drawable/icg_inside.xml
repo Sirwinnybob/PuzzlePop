@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_inside: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_slate_light"
+        android:fillType="evenOdd"
+        android:pathData="M5,2 H19 A3,3 0 0,1 22,5 V18.4 A3,3 0 0,1 19,21.4 H5 A3,3 0 0,1 2,18.4 V5 A3,3 0 0,1 5,2 Z M6,4.6 H18 A1.4,1.4 0 0,1 19.4,6 V17.4 A1.4,1.4 0 0,1 18,18.8 H6 A1.4,1.4 0 0,1 4.6,17.4 V6 A1.4,1.4 0 0,1 6,4.6 Z" />
+    <path
+        android:fillColor="@color/icon_g_coral_deep"
+        android:pathData="M7.64,8.34 L10.57,8.34 A1.73,1.73 0 1,0 12.92,8.34 L15.85,8.34 L15.85,11.27 A1.73,1.73 0 1,1 15.85,13.62 L15.85,16.55 L12.92,16.55 A1.73,1.73 0 1,0 10.57,16.55 L7.64,16.55 L7.64,13.62 A1.73,1.73 0 1,1 7.64,11.27 L7.64,8.34 Z" />
+    <path
+        android:fillColor="@color/icon_g_coral"
+        android:pathData="M7.64,7.44 L10.57,7.44 A1.73,1.73 0 1,0 12.92,7.44 L15.85,7.44 L15.85,10.37 A1.73,1.73 0 1,1 15.85,12.72 L15.85,15.65 L12.92,15.65 A1.73,1.73 0 1,0 10.57,15.65 L7.64,15.65 L7.64,12.72 A1.73,1.73 0 1,1 7.64,10.37 L7.64,7.44 Z" />
+</vector>

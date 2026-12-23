@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grown-up version of ic_play: flat, no outline, no face. Colours: icon_g_* in res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_g_teal_deep"
+        android:pathData="M8.6,4.9 Q6,3.7 6,6.5 V18.3 Q6,21.1 8.6,19.9 L19.6,13.9 Q21.6,12.4 19.6,10.9 Z" />
+    <path
+        android:fillColor="@color/icon_g_teal"
+        android:pathData="M8.6,4 Q6,2.8 6,5.6 V17.4 Q6,20.2 8.6,19 L19.6,13 Q21.6,11.5 19.6,10 Z" />
+</vector>
