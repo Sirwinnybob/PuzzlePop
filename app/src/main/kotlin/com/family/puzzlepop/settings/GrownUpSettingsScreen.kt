@@ -80,7 +80,11 @@ import com.family.puzzlepop.ui.LocalIconStyle
  * so there is no Save button; the screen reads straight from the stored settings.
  */
 @Composable
-fun GrownUpSettingsScreen(onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAbout: () -> Unit = {}) {
+fun GrownUpSettingsScreen(
+    onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAbout: () -> Unit = {},
+    /** The fast clock switch, for trying out the time limits. */
+    testRow: Boolean = BuildConfig.DEBUG,
+) {
     val container = (LocalContext.current.applicationContext as PuzzlePopApp).container
     val repo = container.settings
     val scope = rememberCoroutineScope()
@@ -168,7 +172,7 @@ fun GrownUpSettingsScreen(onDone: () -> Unit, onSpeedTest: () -> Unit = {}, onAb
     val extras: @Composable () -> Unit = {
         WideButton(R.string.settings_about, onAbout)
         if (titleTaps >= 7) WideButton(R.string.speedtest_entry, onSpeedTest)
-        if (BuildConfig.DEBUG) {
+        if (testRow) {
             SectionCard { SwitchRow(R.string.settings_fast_clock, fast) { v -> scope.launch { repo.setFastClock(v) } } }
         }
     }

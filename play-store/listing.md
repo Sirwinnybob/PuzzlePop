@@ -1,7 +1,8 @@
 # PuzzlePop on Google Play: listing and console answers
 
 Everything to paste into the Play Console for version 1.0, plus how each piece of art was made.
-The art is in this folder: `icon-512.png`, `feature-graphic.png`, `phone-*.png`, `tablet-*.png` (10-inch) and `tablet7-*.png` (7-inch).
+The art is in this folder: `icon-512.png`, `feature-graphic.png`, `phone-*.png`, `tablet-*.png` (10-inch), `tablet7-*.png` (7-inch) and
+`laptop-*.png` (Chromebook).
 
 ## Store settings
 
@@ -47,7 +48,7 @@ The art is in this folder: `icon-512.png`, `feature-graphic.png`, `phone-*.png`,
 > PRIVATE BY DESIGN
 > PuzzlePop has no ads, no accounts, no analytics and no internet access. Your photos never leave your device.
 >
-> Works on Android 8 and newer, on tablets and phones. In English and Korean.
+> Works on Android 8 and newer, on tablets, phones and Chromebooks. In English and Korean.
 
 **Release notes for 1.0**
 
@@ -86,7 +87,7 @@ this was written with machine help; have a native speaker check it before you pu
 > 개인정보 보호
 > PuzzlePop에는 광고, 계정, 분석 기능이 없고 인터넷도 사용하지 않아요. 사진은 기기 밖으로 나가지 않아요.
 >
-> Android 8 이상 태블릿과 휴대폰에서 사용할 수 있어요. 영어와 한국어를 지원해요.
+> Android 8 이상 태블릿, 휴대폰, 크롬북에서 사용할 수 있어요. 영어와 한국어를 지원해요.
 
 ## App content answers
 
@@ -110,19 +111,21 @@ this was written with machine help; have a native speaker check it before you pu
 
 ## Remaking the art
 
-1. Install the debug build named plain "PuzzlePop" (temporarily set `app_name` in `app/src/debug/res/values/strings.xml`, build, then restore it).
-2. Load sample photos (the README credits the CC0 / public-domain ones used here) and set up the screens.
-   In debug builds, long-pressing the piece counter solves the top half of a puzzle, and a second long-press
-   solves all but one piece.
-3. Capture with `adb exec-out screencap -p > raw/<name>.png`, using the names in `tools/store_art.py`.
-   Check each one for notifications before using it.
-4. Render the icon: `magick -background none -density 900 <(sed 's/viewBox="0 0 108 108"/viewBox="17 17 74 74"/' tools/launcher-icon/preview.svg) -resize 512x512 -depth 8 icon-512.png`
-5. Run `python3 -I tools/store_art.py raw play-store` to frame the screenshots and build the feature graphic.
-   For tablet shots it also cuts off Samsung's taskbar and inpaints the floating S Pen button and edge-panel
-   handle (needs `python3-opencv`).
-6. The 7-inch shots (`tablet7_*.png`) come from an emulator: a Nexus 7 (2013) profile with the
-   `android-35;google_apis_tablet;x86_64` image (1920x1200, 960x600 dp), dark mode on, rotation locked to
-   landscape (`cmd window user-rotation lock 1`). The AVD `PuzzlePop_7in` is set up on the work PC.
+```
+tools/store_screenshots.py
+```
 
-Upload `phone-*.png` as phone screenshots, `tablet7-*.png` as 7-inch tablet screenshots and `tablet-*.png` as
-10-inch tablet screenshots.
+This builds the debug app, takes every screenshot on an emulator in phone, 7-inch, 10-inch and laptop size, and
+draws the frames and captions with PhotoCraft. It also remakes `feature-graphic.png` and the README's pictures.
+It takes about 5 minutes and never touches a tablet or phone that is plugged in.
+
+- Captions, colours and the order of the pictures: `SCENES` in the script. Then run it with `--frame-only`, which
+  redraws them in seconds.
+- Sample photos: `tools/store-photos/` (all CC0 or public domain; the README credits them). `01` is the newest in the library.
+- What each screen shows: `app/src/debug/kotlin/com/family/puzzlepop/store/StoreSceneActivity.kt` (debug builds only).
+- `--help` lists the options, such as `--only phone` and `--scenes play,library`.
+
+Look the pictures over before uploading them. Upload `phone-*.png` as phone screenshots, `tablet7-*.png` as 7-inch
+tablet, `tablet-*.png` as 10-inch tablet and `laptop-*.png` as Chromebook screenshots.
+
+The icon is separate: `magick -background none -density 900 <(sed 's/viewBox="0 0 108 108"/viewBox="17 17 74 74"/' tools/launcher-icon/preview.svg) -resize 512x512 -depth 8 play-store/icon-512.png`
