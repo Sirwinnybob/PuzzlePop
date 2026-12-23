@@ -34,6 +34,9 @@
     <color name="icon_indigo">#6C7BF5</color>
     <color name="icon_indigo_dark">#3F4DC4</color>
 
+    <color name="icon_orange">#FF9A3D</color>
+    <color name="icon_orange_dark">#D46A10</color>
+
     <!-- Faces and pupils -->
     <color name="icon_ink">#4A3366</color>
     <color name="icon_blush">#FF8FA3</color>

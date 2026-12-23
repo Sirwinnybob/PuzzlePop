@@ -2,6 +2,8 @@ package com.family.puzzlepop
 
 import android.content.Context
 import com.family.puzzlepop.data.AppDatabase
+import com.family.puzzlepop.draw.DrawingFiles
+import com.family.puzzlepop.draw.DrawingRepository
 import com.family.puzzlepop.data.PhotoRepository
 import com.family.puzzlepop.data.PuzzleRepository
 import com.family.puzzlepop.library.PhotoImporter
@@ -16,7 +18,9 @@ class AppContainer(context: Context) {
     private val db = AppDatabase.create(appContext)
 
     val puzzleRepository = PuzzleRepository(appContext, db)
-    val photoRepository = PhotoRepository(appContext, db, puzzleRepository)
+    private val drawingFiles = DrawingFiles(appContext)
+    val photoRepository = PhotoRepository(appContext, db, puzzleRepository, onDeleted = drawingFiles::delete)
+    val drawingRepository = DrawingRepository(drawingFiles, photoRepository, puzzleRepository)
     val photoImporter = PhotoImporter(photoRepository)
     val settings = SettingsRepository(appContext)
     val bests = BestsStore(appContext)

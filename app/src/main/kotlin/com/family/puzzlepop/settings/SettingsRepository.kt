@@ -85,6 +85,7 @@ class SettingsRepository(context: Context) {
         val grownUpIcons = booleanPreferencesKey("grown_up_icons")
         val soundsOn = booleanPreferencesKey("sounds_on")
         val vibrationOn = booleanPreferencesKey("vibration_on")
+        val drawingOn = booleanPreferencesKey("kid_drawing_on")
     }
 
     val kidSettings: Flow<KidSettings> = store.data.map { readSettings(it) }
@@ -262,6 +263,12 @@ class SettingsRepository(context: Context) {
     val vibrationOn: Flow<Boolean> = store.data.map { it[K.vibrationOn] ?: true }
     suspend fun setVibrationOn(v: Boolean) {
         store.edit { it[K.vibrationOn] = v }
+    }
+
+    /** Draw mode in kid mode: the "new drawing" tile and her drawings. */
+    val drawingOn: Flow<Boolean> = store.data.map { it[K.drawingOn] ?: true }
+    suspend fun setDrawingOn(v: Boolean) {
+        store.edit { it[K.drawingOn] = v }
     }
 
     val trayCollapsed: Flow<Boolean> = store.data.map { it[K.trayCollapsed] ?: false }

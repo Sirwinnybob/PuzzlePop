@@ -59,6 +59,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.CompositionLocalProvider
+import com.family.puzzlepop.draw.DrawScreen
 import com.family.puzzlepop.ui.LocalIdleMotion
 import com.family.puzzlepop.ui.StatusBarIcons
 import com.family.puzzlepop.ui.IconStyle
@@ -80,7 +81,7 @@ private fun iconStyleFor(grownUp: Boolean) = if (grownUp) IconStyle.GROWN_UP els
  * survives rotation and is cleared when the puzzle is left).
  *
  * Kid mode is a second branch: KidHome -> Play(kid = true) -> back to KidHome, never to the library
- * (that needs the grown-up gate on KidHome). The app opens straight into it while it is active.
+ * (that needs the grown-up gate on KidHome). KidHome -> Draw is the same, and Draw -> Play for a drawing's puzzle. The app opens straight into it while it is active.
  */
 @Composable
 fun AppNavHost() {
@@ -187,7 +188,7 @@ fun AppNavHost() {
     val leaveKidMode: () -> Unit = { exit.request(alreadyGated = true) }
     val backEntry by nav.currentBackStackEntryAsState()
     val inKidScreen = backEntry?.let { e ->
-        e.destination.hasRoute<KidHomeRoute>() || (e.destination.hasRoute<PlayRoute>() && e.toRoute<PlayRoute>().kid)
+        e.destination.hasRoute<KidHomeRoute>() || e.destination.hasRoute<DrawRoute>() || (e.destination.hasRoute<PlayRoute>() && e.toRoute<PlayRoute>().kid)
     } ?: false
     StatusBarIcons(paleScreen = inKidScreen || backEntry?.destination?.hasRoute<PlayRoute>() == true)
     val napState = remember { NapState(System.currentTimeMillis()) }
@@ -241,6 +242,17 @@ fun AppNavHost() {
             CompositionLocalProvider(LocalIconStyle provides IconStyle.PLAYFUL) {
                 KidHomeScreen(
                     onOpenPuzzle = { id -> nav.navigate(PlayRoute(id, kid = true)) { launchSingleTop = true } },
+                    onLeave = leaveToLibrary,
+                    onDraw = { id -> nav.navigate(DrawRoute(id)) { launchSingleTop = true } },
+                )
+            }
+        }
+        composable<DrawRoute> { entry ->
+            CompositionLocalProvider(LocalIconStyle provides IconStyle.PLAYFUL) {
+                DrawScreen(
+                    drawingId = entry.toRoute<DrawRoute>().drawingId,
+                    onHome = { nav.popBackStack<KidHomeRoute>(inclusive = false) },
+                    onOpenPuzzle = { id -> nav.navigate(PlayRoute(id, kid = true)) { popUpTo<KidHomeRoute>(); launchSingleTop = true } },
                     onLeave = leaveToLibrary,
                 )
             }

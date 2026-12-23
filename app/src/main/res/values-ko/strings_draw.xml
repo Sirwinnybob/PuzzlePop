@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 그리기 모드 (아이 모드). 대부분 화면 읽기 프로그램만 읽어요. 화면에는 글자가 없어요. -->
+<resources>
+    <string name="draw_new_a11y">새 그림 그리기</string>
+    <string name="draw_open_a11y">내가 그린 그림이에요. 누르면 이어서 그려요.</string>
+    <string name="paper_white">하얀 종이</string>
+    <string name="paper_night">밤하늘 종이</string>
+    <string name="paper_page_a11y">색칠 그림: %1$s</string>
+    <string name="paper_photo_a11y">이 사진 위에 그리기</string>
+    <string name="page_garden">꽃밭</string>
+    <string name="page_sea">바다</string>
+    <string name="page_street">거리</string>
+    <string name="page_space">우주</string>
+    <string name="draw_crayon">크레용</string>
+    <string name="draw_paint">붓</string>
+    <string name="draw_rainbow">무지개</string>
+    <string name="draw_sparkle">반짝이</string>
+    <string name="draw_stamps">도장</string>
+    <string name="draw_fill">물감 통</string>
+    <string name="draw_eraser">지우개</string>
+    <string name="draw_size_small">작게</string>
+    <string name="draw_size_medium">중간</string>
+    <string name="draw_size_big">크게</string>
+    <string name="draw_undo">되돌리기</string>
+    <string name="draw_new_paper">새 종이</string>
+    <string name="draw_done">다 그렸어요</string>
+    <string name="draw_finished_a11y">내가 그린 그림이 다시 그려지고 있어요</string>
+    <string name="draw_make_puzzle">퍼즐 만들기</string>
+    <string name="draw_watch_again">다시 보기</string>
+    <string name="draw_keep_drawing">계속 그리기</string>
+    <string name="ink_red">빨간색</string>
+    <string name="ink_orange">주황색</string>
+    <string name="ink_yellow">노란색</string>
+    <string name="ink_green">초록색</string>
+    <string name="ink_teal">청록색</string>
+    <string name="ink_blue">파란색</string>
+    <string name="ink_dark_blue">남색</string>
+    <string name="ink_purple">보라색</string>
+    <string name="ink_pink">분홍색</string>
+    <string name="ink_brown">갈색</string>
+    <string name="ink_black">검은색</string>
+    <string name="ink_white">하얀색</string>
+    <string name="stamp_star">별</string>
+    <string name="stamp_heart">하트</string>
+    <string name="stamp_sun">해</string>
+    <string name="stamp_moon">달</string>
+    <string name="stamp_flower">꽃</string>
+    <string name="stamp_butterfly">나비</string>
+    <string name="stamp_cat">고양이</string>
+    <string name="stamp_fish">물고기</string>
+    <string name="stamp_car">자동차</string>
+    <string name="stamp_rocket">로켓</string>
+    <string name="stamp_house">집</string>
+    <string name="stamp_puzzle">퍼즐 조각</string>
+    <!-- 어른 설정과 보관함 -->
+    <string name="settings_drawing">그림 그리기</string>
+    <string name="settings_drawing_note">아이 모드의 크레용, 도장, 색칠 그림</string>
+    <string name="library_drawings">그린 그림</string>
+</resources>

@@ -172,8 +172,9 @@ internal fun SizePicker(
     }
 }
 
+/** "My pictures", at the top left of the kid screens that lead back to them. */
 @Composable
-private fun BackPill(height: Dp, onBack: () -> Unit) {
+internal fun BackPill(height: Dp, onBack: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,

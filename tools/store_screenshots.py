@@ -57,14 +57,14 @@ SCENES = [
     ("kid_home", "A kid mode you can hand over", "Big pictures, and nothing else to tap", LEAF),
     ("finish", "A party for every finish", "Trumpets, confetti and fireworks", CORAL),
     ("library", "Stop now, carry on later", "Every puzzle saves as you play", SKY),
-    ("kid_sizes", "Three sizes, one tap", "No reading needed", SUN),
+    ("kid_draw", "A drawing table, too", "Crayons, stamps and colouring pages", SUN),
     ("settings", "You set the play time", "Limits per sitting and per day, behind a PIN", GRAPE),
 ]
 # Another caption on one kind of device.
 CAPTIONS = {("laptop", "play"): ("Puzzles on your laptop, too", "Made for a mouse, touchpad and keyboard")}
 
 # README picture <- tablet screen
-README = {"playing": "play", "library": "library", "new-puzzle": "sheet", "hint": "hint", "settings": "settings", "kid-mode": "kid_home", "kid-play": "kid_play"}
+README = {"playing": "play", "library": "library", "new-puzzle": "sheet", "hint": "hint", "settings": "settings", "kid-mode": "kid_home", "kid-play": "kid_play", "drawing": "kid_draw", "papers": "kid_papers"}
 
 # Seconds between "the screen is up" and the picture. The finish show: trumpets and confetti, before it goes dark
 # for the fireworks and the "You did it!" card comes up.

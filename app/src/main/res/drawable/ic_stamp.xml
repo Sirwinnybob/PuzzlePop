@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draw mode, stamps tool: a rubber stamp. Colours come from res/values/icon_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon_coral"
+        android:pathData="M8.4,5.6 A3.6,3.6 0 1,1 15.6,5.6 Q15.6,7.8 14.2,9.6 L14.2,13 L9.8,13 L9.8,9.6 Q8.4,7.8 8.4,5.6 Z" />
+    <group>
+        <clip-path android:pathData="M8.4,5.6 A3.6,3.6 0 1,1 15.6,5.6 Q15.6,7.8 14.2,9.6 L14.2,13 L9.8,13 L9.8,9.6 Q8.4,7.8 8.4,5.6 Z" />
+        <path
+            android:fillColor="@color/icon_coral_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M7.7,4.1 A3.6,3.6 0 1,1 14.9,4.1 Q14.9,6.3 13.5,8.1 L13.5,11.5 L9.1,11.5 L9.1,8.1 Q7.7,6.3 7.7,4.1 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_coral_dark"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M8.4,5.6 A3.6,3.6 0 1,1 15.6,5.6 Q15.6,7.8 14.2,9.6 L14.2,13 L9.8,13 L9.8,9.6 Q8.4,7.8 8.4,5.6 Z" />
+    <path
+        android:fillColor="@color/icon_coral"
+        android:pathData="M3.8,14.6 Q3.8,12.6 5.8,12.6 L18.2,12.6 Q20.2,12.6 20.2,14.6 L20.2,17.6 L3.8,17.6 Z" />
+    <group>
+        <clip-path android:pathData="M3.8,14.6 Q3.8,12.6 5.8,12.6 L18.2,12.6 Q20.2,12.6 20.2,14.6 L20.2,17.6 L3.8,17.6 Z" />
+        <path
+            android:fillColor="@color/icon_coral_dark"
+            android:fillType="evenOdd"
+            android:fillAlpha="0.38"
+            android:pathData="M-24,-24 H48 V48 H-24 Z M3.1,13.1 Q3.1,11.1 5.1,11.1 L17.5,11.1 Q19.5,11.1 19.5,13.1 L19.5,16.1 L3.1,16.1 Z" />
+    </group>
+    <path
+        android:strokeColor="@color/icon_coral_dark"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3.8,14.6 Q3.8,12.6 5.8,12.6 L18.2,12.6 Q20.2,12.6 20.2,14.6 L20.2,17.6 L3.8,17.6 Z" />
+    <path
+        android:strokeColor="@color/icon_grape"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5,21 L19,21" />
+    <path
+        android:strokeColor="@color/icon_white"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeAlpha="0.8"
+        android:pathData="M10.4,5.4 Q10.6,4.2 11.6,3.8" />
+</vector>

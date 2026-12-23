@@ -11,6 +11,8 @@ import com.family.puzzlepop.data.PhotoEntity
 import com.family.puzzlepop.data.PhotoRepository
 import com.family.puzzlepop.data.PuzzleEntity
 import com.family.puzzlepop.data.PuzzleRepository
+import com.family.puzzlepop.draw.DrawingRepository
+import com.family.puzzlepop.draw.isDrawing
 import com.family.puzzlepop.engine.GridSizer
 import com.family.puzzlepop.engine.PuzzleSpec
 import com.family.puzzlepop.engine.options.PlayOptions
@@ -35,7 +37,11 @@ data class KidContinueItem(val puzzle: PuzzleEntity, val photo: PhotoEntity)
 
 data class KidHomeUi(
     val loaded: Boolean = false,
+    /** Pictures to make a puzzle of, without the drawings. */
     val photos: List<PhotoEntity> = emptyList(),
+    /** Whether she can draw, and the drawings she can carry on with, newest first. */
+    val drawingOn: Boolean = false,
+    val drawings: List<PhotoEntity> = emptyList(),
     val inProgress: List<KidContinueItem> = emptyList(),
     /** The three puzzle sizes: the grown-up's min, the middle, and max piece counts. */
     val small: Int = 12,
@@ -51,6 +57,7 @@ class KidHomeViewModel(
     private val photos: PhotoRepository,
     private val puzzles: PuzzleRepository,
     private val settings: SettingsRepository,
+    private val drawings: DrawingRepository,
     /** The free table on this screen. */
     private val playArea: suspend () -> PlayArea,
 ) : ViewModel() {
@@ -61,14 +68,16 @@ class KidHomeViewModel(
     val ui: StateFlow<KidHomeUi> = combine(
         photos.observeKidPhotos(),
         puzzles.observeInProgress(),
-        settings.kidSettings,
+        combine(settings.kidSettings, settings.drawingOn, ::Pair),
         creating,
         failed,
-    ) { kidPhotos, inProgress, s, busy, fail ->
+    ) { kidPhotos, inProgress, (s, drawingOn), busy, fail ->
         val byId = kidPhotos.associateBy { it.id }
         KidHomeUi(
             loaded = true,
-            photos = kidPhotos,
+            photos = kidPhotos.filterNot { isDrawing(it.id) },
+            drawingOn = drawingOn,
+            drawings = if (drawingOn) drawings.openable().let { ids -> kidPhotos.filter { it.id in ids } } else emptyList(),
             inProgress = inProgress.mapNotNull { p ->
                 byId[p.photoId]?.takeIf { photo ->
                     p.pieceCount <= GridSizer.choose(s.maxPieces, photo.width, photo.height).count
@@ -127,7 +136,7 @@ class KidHomeViewModel(
         private const val TAG = "PuzzlePopKidHome"
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { KidHomeViewModel(container.photoRepository, container.puzzleRepository, container.settings) { container.playArea(kid = true) } }
+            initializer { KidHomeViewModel(container.photoRepository, container.puzzleRepository, container.settings, container.drawingRepository) { container.playArea(kid = true) } }
         }
     }
 }

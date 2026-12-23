@@ -77,6 +77,9 @@ class PuzzleRepository(
         }
     }
 
+    /** True while a puzzle of this photo is still being made, so its picture must stay as it is. */
+    suspend fun hasUnfinished(photoId: String): Boolean = db.puzzleDao().forPhoto(photoId).any { !it.finished }
+
     internal suspend fun deleteForPhoto(photoId: String) = withContext(Dispatchers.IO) {
         for (p in db.puzzleDao().forPhoto(photoId)) {
             lockFor(p.id).withLock {

@@ -15,6 +15,8 @@ class PhotoRepository(
     context: Context,
     private val db: AppDatabase,
     private val puzzles: PuzzleRepository,
+    /** Whatever else belongs to a photo and has to go with it (a drawing's strokes). */
+    private val onDeleted: (id: String) -> Unit = {},
 ) {
     private val appContext = context.applicationContext
     private val photosDir = File(appContext.filesDir, "photos")
@@ -48,21 +50,7 @@ class PhotoRepository(
         try {
             val bitmap = decodeSampled({ resolver.openInputStream(uri) }, MAX_LONG_SIDE)
             try {
-                writeJpeg(bitmap, photoFile)
-                val scale = THUMB_LONG_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
-                val thumb = if (scale < 1f) {
-                    Bitmap.createScaledBitmap(
-                        bitmap,
-                        maxOf(1, Math.round(bitmap.width * scale)),
-                        maxOf(1, Math.round(bitmap.height * scale)),
-                        true,
-                    )
-                } else bitmap
-                try {
-                    writeJpeg(thumb, thumbFile)
-                } finally {
-                    if (thumb !== bitmap) thumb.recycle()
-                }
+                writePictures(bitmap, photoFile, thumbFile)
                 val photo = PhotoEntity(
                     id = id,
                     fileName = fileName,
@@ -82,6 +70,31 @@ class PhotoRepository(
         }
     }
 
+    /**
+     * Stores [bitmap] as the picture of photo [id], which is new or gets this as its new look (and its place at the
+     * front). The file gets a new name each time, since pictures on the screen are remembered by file.
+     */
+    suspend fun putPicture(id: String, bitmap: Bitmap): PhotoEntity = withContext(Dispatchers.IO) {
+        photosDir.mkdirs()
+        thumbsDir.mkdirs()
+        val now = System.currentTimeMillis()
+        val old = db.photoDao().get(id)
+        val photo = (old ?: PhotoEntity(id, "", 0, 0, now)).copy(fileName = "$id-$now.jpg", width = bitmap.width, height = bitmap.height, addedAt = now)
+        try {
+            writePictures(bitmap, photoFile(photo), thumbFile(photo))
+            db.photoDao().insert(photo)
+        } catch (e: Throwable) {
+            photoFile(photo).delete()
+            thumbFile(photo).delete()
+            throw e
+        }
+        if (old != null && old.fileName != photo.fileName) {
+            photoFile(old).delete()
+            thumbFile(old).delete()
+        }
+        photo
+    }
+
     suspend fun setFavorite(id: String, favorite: Boolean) = db.photoDao().setFavorite(id, favorite)
 
     /** Deletes the photo, its files and every puzzle (database row and save file) made from it. */
@@ -92,6 +105,26 @@ class PhotoRepository(
         if (photo != null) {
             photoFile(photo).delete()
             thumbFile(photo).delete()
+        }
+        onDeleted(id)
+    }
+
+    /** The photo itself and its thumbnail. */
+    private fun writePictures(bitmap: Bitmap, photoFile: File, thumbFile: File) {
+        writeJpeg(bitmap, photoFile)
+        val scale = THUMB_LONG_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
+        val thumb = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                bitmap,
+                maxOf(1, Math.round(bitmap.width * scale)),
+                maxOf(1, Math.round(bitmap.height * scale)),
+                true,
+            )
+        } else bitmap
+        try {
+            writeJpeg(thumb, thumbFile)
+        } finally {
+            if (thumb !== bitmap) thumb.recycle()
         }
     }
 

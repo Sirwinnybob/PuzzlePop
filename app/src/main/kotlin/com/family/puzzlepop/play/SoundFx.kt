@@ -24,6 +24,7 @@ class SoundFx(context: Context) {
     private val tray = pool.load(context, R.raw.tray, 1)
     private val hint = pool.load(context, R.raw.hint, 1)
     private val land = pool.load(context, R.raw.land, 1)
+    private val splash = pool.load(context, R.raw.splash, 1)
 
     /** Off: every sound is skipped (the grown-up's Sounds switch). */
     var enabled = true
@@ -38,6 +39,11 @@ class SoundFx(context: Context) {
 
     /** A piece put down where it doesn't fit: just the sound of it landing. */
     fun land() = play(land)
+
+    /** Draw mode: a tool or colour is picked, a stamp lands ([n]: which one), the bucket is poured out. */
+    fun pick() = play(join)
+    fun stamp(n: Int) = play(snap, 0.9f + 0.05f * n)
+    fun splash() = play(splash)
 
     fun release() = pool.release()
 

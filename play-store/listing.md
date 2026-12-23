@@ -40,6 +40,7 @@ The art is in this folder: `icon-512.png`, `feature-graphic.png`, `phone-*.png`,
 > A KID MODE YOU CAN HAND OVER
 > • Big pictures and three puzzle sizes, and nothing else to tap
 > • Chunky pieces that pull into place when dropped close
+> • A drawing table with crayons, paint, stamps and colouring pages, and every drawing can become a puzzle
 > • The app pins itself to the screen, so little ones can't wander off into other apps
 > • Time limits per sitting and per day, with a friendly break screen
 > • A helper that shows the next piece if they get stuck
@@ -79,6 +80,7 @@ this was written with machine help; have a native speaker check it before you pu
 > 마음 놓고 건네줄 수 있는 아이 모드
 > • 큰 사진과 세 가지 퍼즐 크기만 보여요
 > • 가까이 놓으면 제자리로 쏙 들어가는 큼직한 조각
+> • 크레용, 물감, 도장, 색칠 그림이 있는 그리기 책상. 그린 그림은 퍼즐로 만들 수 있어요
 > • 화면 고정으로 아이가 다른 앱으로 나가지 못해요
 > • 한 번에, 하루에 놀 수 있는 시간 제한과 쉬는 시간 화면
 > • 막히면 다음 조각을 알려 주는 도우미

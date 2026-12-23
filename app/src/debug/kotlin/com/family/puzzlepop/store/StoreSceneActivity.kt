@@ -1,6 +1,7 @@
 package com.family.puzzlepop.store
 
 import android.net.Uri
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
@@ -18,6 +19,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.family.puzzlepop.AppContainer
 import com.family.puzzlepop.PuzzlePopApp
 import com.family.puzzlepop.data.PhotoEntity
+import com.family.puzzlepop.draw.DrawScreen
+import com.family.puzzlepop.draw.DrawViewModel
+import com.family.puzzlepop.draw.DrawingRef
+import com.family.puzzlepop.draw.Painting
+import com.family.puzzlepop.draw.paperArt
 import com.family.puzzlepop.engine.PieceStyle
 import com.family.puzzlepop.engine.PuzzleGenerator
 import com.family.puzzlepop.engine.PuzzleSpec
@@ -29,6 +35,7 @@ import com.family.puzzlepop.engine.options.RotationMode
 import com.family.puzzlepop.kid.BreakScreen
 import com.family.puzzlepop.kid.KidHomeScreen
 import com.family.puzzlepop.library.LibraryScreen
+import com.family.puzzlepop.nav.AppNavHost
 import com.family.puzzlepop.newpuzzle.NewPuzzleSheet
 import com.family.puzzlepop.newpuzzle.NewPuzzleViewModel
 import com.family.puzzlepop.play.PlayScreen
@@ -39,17 +46,23 @@ import com.family.puzzlepop.ui.IconStyle
 import com.family.puzzlepop.ui.LocalIconStyle
 import com.family.puzzlepop.ui.StatusBarIcons
 import com.family.puzzlepop.ui.theme.PuzzlePopTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * One screen of the app with sample puzzles in it, for the Play listing (tools/store_screenshots.py runs it):
  * `am start -S -n <package>/com.family.puzzlepop.store.StoreSceneActivity --es scene play`.
  *
- * For checking by hand it also takes `--ez grown_up_icons true` and `--es turning QUARTER` (or ANY).
+ * The scenes "kid_draw", "kid_papers" and "kid_drawn" are draw mode; "app" is the whole app, starting in kid mode with
+ * PIN 1234 but without pinning the screen, for trying things out by hand.
+ *
+ * For checking by hand it also takes `--ez grown_up_icons true` and `--es turning QUARTER` (or ANY), and
+ * `--ez drawings true` for drawings in the library, `--ez sideways true` to lie on its side however the tablet is held.
  *
  * It empties the library and fills it with the pictures in files/store/ (named NN-name.jpg, first = newest), so
  * it is only for an emulator. "ready <scene>" goes to the log when the screen is up.
@@ -63,12 +76,14 @@ class StoreSceneActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(null)
         enableEdgeToEdge()
+        if (intent.getBooleanExtra("sideways", false)) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val scene = intent.getStringExtra("scene") ?: "library"
         lifecycleScope.launch {
             val photos = fillLibrary()
             fun photo(name: String) = photos[name] ?: photos.values.first()
             val kid = scene.startsWith("kid")
             // Oldest first: the library lists the last one first.
+            if (kid || scene == "app" || intent.getBooleanExtra("drawings", false)) drawings()
             val open = when (scene) {
                 "play", "hint" -> puzzle(photo("balloon"), Preset.MEDIUM, share = 0.55f, minutes = 12)
                 "finish" -> puzzle(photo("kitten"), Preset.EASY, share = 1f, minutes = 4)
@@ -97,6 +112,7 @@ class StoreSceneActivity : FragmentActivity() {
             }
             delay(SETTLE_MS)
             if (scene.endsWith("finish")) placeLastPiece(open, kid)
+            if (scene == "kid_drawn") ViewModelProvider(this@StoreSceneActivity)["draw", DrawViewModel::class.java].finish()
             if (scene == "hint") playModel(open, kid).requestHint()
             Log.i(TAG, "ready $scene")
         }
@@ -112,8 +128,11 @@ class StoreSceneActivity : FragmentActivity() {
                 NewPuzzleSheet(photo, container.photoRepository.photoFile(photo), container.photoRepository.thumbFile(photo), vm) {}
             }
             "settings" -> GrownUpSettingsScreen({}, testRow = false)
-            "kid_home" -> KidHomeScreen({}, {})
-            "kid_sizes" -> KidHomeScreen({}, {}, startWith = photo.id)
+            "kid_home" -> KidHomeScreen({}, {}, {})
+            "kid_sizes" -> KidHomeScreen({}, {}, {}, startWith = photo.id)
+            "kid_draw", "kid_drawn" -> DrawScreen(STORE_DRAWING, {}, {}, {})
+            "kid_papers" -> DrawScreen(null, {}, {}, {})
+            "app" -> AppNavHost()
             "kid_break" -> {
                 val now = remember { MutableStateFlow(System.currentTimeMillis()) }
                 BreakScreen(remember { now.value + 11 * 60_000L }, now, {}, {}, {})
@@ -128,6 +147,10 @@ class StoreSceneActivity : FragmentActivity() {
         val settings = container.settings
         settings.setTrayCollapsed(intent.getBooleanExtra("tray", true).not())
         settings.setLastPreset(Preset.MEDIUM.name)
+        if (intent.getStringExtra("scene") == "app") {
+            settings.setPin("1234")
+            settings.setKidModeActive(true)
+        }
         val files = File(filesDir, "store").listFiles().orEmpty().filter { it.extension == "jpg" }.sortedByDescending { it.name }
         check(files.isNotEmpty()) { "no pictures in files/store" }
         return files.associate { it.nameWithoutExtension.substringAfter('-') to repo.importFromUri(Uri.fromFile(it)) }
@@ -165,6 +188,19 @@ class StoreSceneActivity : FragmentActivity() {
         for (i in order.take(placed)) place(game, i)
         game.addElapsed(minutes * 60_000L + 24_000L)
         return container.puzzleRepository.create(photo.id, spec, game.state, options)
+    }
+
+    /** Sample drawings, the one for the pictures last so that it is the newest. */
+    private suspend fun drawings() {
+        val repo = container.drawingRepository
+        for ((id, drawing) in SAMPLE_DRAWINGS) {
+            val picture = withContext(Dispatchers.Default) {
+                val painting = Painting(this@StoreSceneActivity, drawing.paper, paperArt(this@StoreSceneActivity, drawing.paper))
+                drawing.ops.forEach(painting::apply)
+                painting.flatten()
+            }
+            repo.save(DrawingRef(id), drawing, picture, null).await()
+        }
     }
 
     private fun place(game: PuzzleGame, piece: Int) {
